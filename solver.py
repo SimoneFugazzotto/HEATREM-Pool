@@ -238,7 +238,9 @@ class LoopSimulator:
         atols=np.concatenate((np.full(self.N,c.atol_entalpia_Jkg),
               [c.atol_entalpia_Jkg,1e-4,1e-7,1e-1,1e-1],
               np.full(2*self.coil_n,c.atol_parete_K)))
-        sol=solve_ivp(self.rhs,(0,c.durata_ore*3600),y0,method='BDF',
+        # LSODA evita il falso avanzamento BDF osservato al salto ONB.
+        # Le leggi di scambio e la commutazione netta restano invariate.
+        sol=solve_ivp(self.rhs,(0,c.durata_ore*3600),y0,method='LSODA',
                       dense_output=True,events=events,rtol=c.rtol,atol=atols,max_step=c.max_passo_s)
         if not sol.success:raise RuntimeError('Integrazione fallita: '+sol.message)
         end=float(sol.t[-1]);out=np.append(output_times[output_times<end-1e-8],end)
