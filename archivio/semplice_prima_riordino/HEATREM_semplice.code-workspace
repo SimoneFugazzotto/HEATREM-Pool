@@ -1,0 +1,11 @@
+{
+    "folders": [
+        { "path": "." }
+    ],
+    "settings": {
+        "python.useEnvironmentsExtension": false
+    },
+    "extensions": {
+        "recommendations": ["ms-python.python", "ms-python.debugpy"]
+    }
+}

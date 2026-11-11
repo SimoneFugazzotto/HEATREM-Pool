@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+results/
+results_originali/
+debug_results/
+*.log
+*.npz
+jacobian_trace.json
+confronto_file.csv
+*.zip
+.vscode/
+.env
+.env.*
+!.env.example
