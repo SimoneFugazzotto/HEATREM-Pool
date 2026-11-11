@@ -47,8 +47,8 @@ class Config:
     # Piscina; livello sotto bordo per escludere sfioro non simulato
     piscina_lato_m: float = 2.0
     piscina_lungo_m: float = 4.0
-    piscina_altezza_m: float = 0.30
-    piscina_livello_iniziale_m: float = 0.28   # IPOTESI, 2 cm franco
+    piscina_altezza_m: float = 1
+    piscina_livello_iniziale_m: float = 0.30   # IPOTESI, 2 cm franco
     piscina_t0_C: float = 20.0
     aria_t_C: float = 20.0
     umidita_relativa: float = 0.50
