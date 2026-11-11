@@ -1,0 +1,38 @@
+{
+  "L8_base_to_step": {
+    "pool_delta_K": 9.484927655023512e-05,
+    "qpool_delta_W": 0.003952816368837375,
+    "max_final_wall_delta_K": 8.45779274953884e-05,
+    "max_final_qline_delta_W_m": 0.0062107694284350146
+  },
+  "L8_step_to_tol": {
+    "pool_delta_K": 3.1790499022577023e-05,
+    "qpool_delta_W": 0.0013254734585643746,
+    "max_final_wall_delta_K": 2.8351080061383982e-05,
+    "max_final_qline_delta_W_m": 0.002079081526972004
+  },
+  "L8_tol_to_space": {
+    "pool_delta_K": 3.209687375260728e-05,
+    "qpool_delta_W": -0.011655069640255533,
+    "max_final_wall_delta_K": 0.08096414505374128,
+    "max_final_qline_delta_W_m": 88.38182536335626
+  },
+  "L12_base_to_step": {
+    "pool_delta_K": 7.56374448940278e-05,
+    "qpool_delta_W": 0.004882442670350429,
+    "max_final_wall_delta_K": 7.180650482041528e-05,
+    "max_final_qline_delta_W_m": 0.006124205523519777
+  },
+  "L12_step_to_tol": {
+    "pool_delta_K": 1.557153385078891e-05,
+    "qpool_delta_W": 0.0010054103040602058,
+    "max_final_wall_delta_K": 1.4782568101168181e-05,
+    "max_final_qline_delta_W_m": 0.001261297831661068
+  },
+  "L12_tol_to_space": {
+    "pool_delta_K": 7.75121019813696e-05,
+    "qpool_delta_W": 0.07308621803531423,
+    "max_final_wall_delta_K": 0.09249638453367481,
+    "max_final_qline_delta_W_m": 126.65333007058325
+  }
+}
