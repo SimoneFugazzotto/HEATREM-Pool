@@ -14,3 +14,6 @@ confronto_file.csv
 .env
 .env.*
 !.env.example
+
+# Copie di sicurezza locali prima degli aggiornamenti
+archivio/prima_scambi_atmosferici_*/

@@ -48,15 +48,17 @@ Le sei sezioni accompagnano il calcolo:
    le grandezze da esportare.
 
 Il vettore `stato` contiene prima le entalpie del circuito, poi entalpia e massa
-piscina, massa evaporata ed energia uscente cumulate, infine le temperature dei
+piscina, massa evaporata ed energie uscenti (vapore, convezione e irraggiamento)
+cumulate, infine le temperature dei
 due nodi di parete. Gli indici e le selezioni hanno nomi espliciti nel codice.
 `solver_trial=True` riguarda soltanto valutazioni numeriche provvisorie per
 localizzare gli arresti; i risultati salvati non vengono estrapolati.
 
 ## Risultati
 
-`results/csv/` contiene transitori e profili finali; `results/immagini/` contiene
-le figure. I percorsi sono relativi a `main.py`, indipendentemente dalla cartella
+`results/scambi_atmosferici/<criterio>_vento<velocita>ms/csv/` contiene transitori
+e profili finali; la sottocartella `immagini/` contiene le figure.
+I percorsi sono relativi a `main.py`, indipendentemente dalla cartella
 usata per avviare Python. Una nuova esecuzione aggiorna i casi eseguiti; gli
 output di eventuali altri casi restano presenti.
 
@@ -75,23 +77,39 @@ boiling non viene trasformato in perdita di massa.
 
 Non sono ancora modellati stratificazione, trasporto delle bolle, circolazione
 naturale del circuito, CHX reale, bifase interno, boiling saturo, sfioro e reintegro.
-Convezione e irraggiamento verso l'aria restano esclusi. Zuber e soltanto una
-diagnostica. I parametri fisici e le equazioni non sono stati modificati in questo
-riordino; le correlazioni non sono validate sulla geometria reale.
+Zuber e soltanto una diagnostica. Sono ora inclusi convezione sensibile con
+criterio selezionabile `combinata`/`massimo`, correzione termica di Ackermann
+e irraggiamento verso un ambiente radiativo assegnato. La correlazione di Shah
+resta invariata. Formule, campi, ipotesi e fonti in `SCAMBI_ATMOSFERICI.md`.
+Struttura della serpentina e confronto delle lunghezze restano quelli precedenti.
 
 I valori attuali sono vasca alta 1 m, livello iniziale 0,30 m e pianta 2 x 4 m.
 I rapporti storici possono usare geometrie diverse: non sono input aggiornati.
 
-## Verifica del riordino
+## Verifica degli scambi atmosferici
 
 ```powershell
-& '.\.venv\Scripts\python.exe' .\verifica\confronta.py
+& '.\.venv\Scripts\python.exe' .\verifica\scambi_atmosferici.py
 ```
 
-Lo script confronta il modello corrente con `archivio/versione_precedente/`,
+Esito aggiornato in `verifica/SCAMBI_ATMOSFERICI_ESITO.md`; dati e input in
+`results/verifica_scambi_atmosferici/`. Include test delle correlazioni,
+bilanci, confronto dei criteri con e senza vento e raffinamento temporale/tabelle.
+
+Gli script `verifica/prima_dopo.py` e `verifica/confronto_livello.py` confrontano
+i transitori gia salvati prima e dopo gli scambi atmosferici. Richiedono i dati
+locali in `results/confronto/` e `results/scambi_atmosferici/`; non eseguono nuove
+simulazioni. Grafici e tabelle sono in `results/prima_dopo_scambi/`.
+
+## Verifica storica del riordino
+
+Questo confronto precede l'aggiunta degli scambi atmosferici: il suo rapporto
+e storico. L'equivalenza non e piu attesa con le nuove equazioni attive.
+L'avvio di `verifica/confronta.py` indirizza alla verifica corrente.
+Lo script confrontava il modello con `archivio/versione_precedente/`,
 in processi separati, per tutte le lunghezze di config. Controlla temperature,
 potenze, massa evaporata, livello, accumuli e residuo energetico.
-Il rapporto aggiornato e `verifica/CONFRONTO.md`.
+Il rapporto conservato e `verifica/CONFRONTO.md`.
 L'equivalenza numerica non costituisce validazione fisica o una nuova campagna
 di convergenza di griglia e passo.
 

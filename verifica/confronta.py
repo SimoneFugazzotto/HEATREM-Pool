@@ -1,4 +1,6 @@
-"""Confronto indipendente col modello precedente: python verifica/confronta.py.
+"""Confronto storico del riordino, precedente agli scambi atmosferici.
+
+Per la fisica corrente usare python verifica/scambi_atmosferici.py.
 
 Esegue entrambe le versioni con i config attuali, senza modificare l'originale.
 I processi separati evitano conflitti tra moduli con lo stesso nome.
@@ -198,7 +200,5 @@ def confronta():
 
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3:
-        esegui(sys.argv[1], float(sys.argv[2]))
-    else:
-        confronta()
+    raise SystemExit('Confronto storico di equivalenza: le equazioni sono ora cambiate. '
+                     'Eseguire verifica/scambi_atmosferici.py; rapporto precedente in CONFRONTO.md.')

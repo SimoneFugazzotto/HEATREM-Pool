@@ -3,14 +3,16 @@
 Gnielinski 2013: interno tubo; Churchill-Chu: cilindro orizzontale isolato.
 Bergles-Rohsenow: innesco ONB; Rohsenow + PRHR 2022 Eq.5: subcooled boiling.
 Shah 2023: evaporazione dalla sola superficie libera, 7.1..94.2 C.
-Le leggi e l'interpolazione sono quelle della versione precedente.
+Superficie libera: convezione naturale/forzata, film di Ackermann e irraggiamento.
+Fonti, ipotesi e campi di applicazione in SCAMBI_ATMOSFERICI.md.
 """
 from dataclasses import dataclass
 from functools import lru_cache
 from types import SimpleNamespace
 import math
 import numpy as np
-from iapws import IAPWS97
+from iapws import IAPWS97, IAPWS95
+from iapws.humidAir import Air
 
 
 @lru_cache(maxsize=5000)
@@ -291,7 +293,7 @@ def scambio_esterno(Twall, Tpool, p_Pa, c, table):
 
 def evaporazione(T, c, area, p_aria_vapore, solver_trial=False):
     """Restituisce kg/s e W uscenti con il vapore; nessuna massa dalle bolle."""
-    if not solver_trial and not 7.1 <= float(T) <= 94.2:
+    if not solver_trial and not 7.1-1e-8 <= float(T) <= 94.2+1e-8:
         raise ValueError('Shah fuori dominio: 7.1..94.2 C')
     # Solo le valutazioni provvisorie del solver possono oltrepassare un evento.
     T_safe = min(max(float(T), 7.1), 94.2) if solver_trial else float(T)
@@ -299,7 +301,7 @@ def evaporazione(T, c, area, p_aria_vapore, solver_trial=False):
     # Ricavo entalpia del vapore [J/kg] e pressione di saturazione superficiale [Pa].
     hv, pv = vapore(T_safe)
     p = c.pressione_atm_Pa
-    if pv >= p or p_aria_vapore >= p or pv < p_aria_vapore:
+    if pv >= p or p_aria_vapore >= p or (not solver_trial and pv < p_aria_vapore-1e-7):
         raise ValueError('Pressione vapore non valida o condensa non modellata')
 
     # Calcolo la differenza di pressione di vapore fra superficie e ambiente [Pa].
@@ -324,3 +326,114 @@ def evaporazione(T, c, area, p_aria_vapore, solver_trial=False):
 
     # La potenza uscente e portata per entalpia del vapore, non soltanto calore latente.
     return me, me*hv, hv
+
+
+def densita_aria_umida(T_C, p, pv):
+    """Miscela ideale aria secca/vapore: densita totale [kg/m3], non rho di Shah."""
+    return ((p-pv)/287.05+pv/461.526)/(T_C+273.15)
+
+
+def proprieta_aria_umida(T_C, p, pv):
+    """Proprieta al film: gas ideali, Wilke (mu), Wassiljewa-Mason-Saxena (k).
+
+    Aria pura dalla formulazione di Lemmon in iapws; vapore IAPWS95 nel limite
+    diluito (rho=1e-6 kg/m3). cp della miscela e per kg di miscela umida.
+    La composizione del film e assegnata: non risolvo formazione di nebbia.
+    """
+    if not 0 <= pv < p or not 273.16 <= T_C+273.15 <= 473.15:
+        raise ValueError('Proprieta aria umida fuori campo: 0.01..200 C, 0<=pv<p')
+    air = Air(T=T_C+273.15, P=p/1e6)
+    steam = IAPWS95(T=T_C+273.15, rho=1e-6)
+    x = np.array([1-pv/p, pv/p])
+    moli = np.array([28.96546, 18.01528])
+    mu = np.array([air.mu, steam.mu])
+    k = np.array([air.k, steam.k])
+
+    # Phi_ij e la stessa funzione di miscelamento per viscosita e conducibilita.
+    phi = (1+np.sqrt(mu[:, None]/mu[None, :])
+           *(moli[None, :]/moli[:, None])**0.25)**2 \
+          /np.sqrt(8*(1+moli[:, None]/moli[None, :]))
+    denominatori = phi @ x
+    frazioni_massiche = x*moli/(x @ moli)
+    return dict(mu=float(np.sum(x*mu/denominatori)),
+                k=float(np.sum(x*k/denominatori)),
+                cp=float(frazioni_massiche @ np.array([air.cp, steam.cp]))*1000,
+                cp_vapore=float(steam.cp)*1000,
+                rho=densita_aria_umida(T_C, p, pv))
+
+
+def tabella_aria(c, p_aria_vapore):
+    """Tabulo le proprieta al film in funzione di Ts, nel dominio di Shah."""
+    t = np.linspace(7.1, 94.2, max(2, int(np.ceil(87.1/c.passo_tabella_proprieta_C))+1))
+    stati = [proprieta_aria_umida((T+c.aria_t_C)/2, c.pressione_atm_Pa,
+                                (vapore(float(T))[1]+p_aria_vapore)/2) for T in t]
+    return dict(t=t, **{k: np.array([s[k] for s in stati])
+                       for k in ('mu', 'k', 'cp', 'cp_vapore', 'rho')})
+
+
+def combina_convezione(h_naturale, h_forzata, modello):
+    """Combino coefficienti dimensionali, ciascuno con la propria lunghezza."""
+    if modello == 'combinata':
+        return (h_naturale**3.5+h_forzata**3.5)**(1/3.5)
+    if modello == 'massimo':
+        return max(h_naturale, h_forzata)
+    raise ValueError('Convezione mista: scegliere combinata oppure massimo')
+
+
+def fattore_ackermann(phi):
+    """Evaporazione positiva: phi/expm1(phi), limite unitario senza flusso."""
+    if math.isnan(phi) or phi < 0:
+        raise ValueError('Ackermann richiede evaporazione non negativa')
+    if math.isinf(phi):
+        return 0.0
+    if phi < 1e-6:
+        return 1-phi/2+phi**2/12
+    # Forma equivalente che evita overflow per forte flusso uscente.
+    return phi*math.exp(-phi)/(-math.expm1(-phi))
+
+
+def scambi_atmosfera(T, c, area, p_aria_vapore, portata_evaporata, table, solver_trial=False):
+    """Potenze sensibile e radiativa [W], positive uscenti dalla superficie libera."""
+    if not solver_trial and not 7.1-1e-8 <= T <= 94.2+1e-8:
+        raise ValueError('Superficie fuori tabella aria: 7.1..94.2 C')
+    T = float(np.clip(T, 7.1, 94.2)) if solver_trial else float(T)
+    props = {k: float(np.interp(T, table['t'], table[k]))
+             for k in ('mu', 'k', 'cp', 'cp_vapore', 'rho')}
+    nu = props['mu']/props['rho']
+    alpha = props['k']/(props['rho']*props['cp'])
+    pr = nu/alpha
+
+    # Il galleggiamento include sia la temperatura sia la composizione dell'aria.
+    rho_s = densita_aria_umida(T, c.pressione_atm_Pa, vapore(T)[1])
+    rho_a = densita_aria_umida(c.aria_t_C, c.pressione_atm_Pa, p_aria_vapore)
+    L_n = area/(2*(c.piscina_lato_m+c.piscina_lungo_m))
+    ra = 9.80665*L_n**3*abs(rho_a-rho_s)/(props['rho']*nu*alpha)
+    instabile = rho_s < rho_a
+    if instabile:
+        Nu_n = 0.54*ra**0.25 if ra < 1e7 else 0.15*ra**(1/3)
+        ra_min, ra_max = 1e4, 1e11
+    else:
+        Nu_n = 0.27*ra**0.25
+        ra_min, ra_max = 1e5, 1e10
+    h_n = props['k']*Nu_n/L_n
+
+    # Piastra isoterma: lunghezza percorsa dal vento, non A/perimetro.
+    L_f = c.lunghezza_superficie_vento_m
+    re = c.vento_a_03m_m_s*L_f/nu
+    Nu_f = (0.664*math.sqrt(re) if re <= 5e5 else 0.037*re**0.8-871)*pr**(1/3)
+    h_f = props['k']*Nu_f/L_f
+    h0 = combina_convezione(h_n, h_f, c.modello_convezione_mista)
+
+    # Shah e gia il flusso di massa finale; Ackermann corregge solo il sensibile.
+    phi = (portata_evaporata/area*props['cp_vapore']/h0 if h0 > 0
+           else (math.inf if portata_evaporata > 0 else 0.0))
+    fattore = fattore_ackermann(phi)
+    h = h0*fattore
+    Q_conv = area*h*(T-c.aria_t_C)
+    Q_rad = c.emissivita_acqua*5.670374419e-8*area*(
+        (T+273.15)**4-(c.temperatura_radiativa_C+273.15)**4)
+    return dict(Q_convezione=Q_conv, Q_irraggiamento=Q_rad,
+                h_naturale=h_n, h_forzata=h_f, h0=h0, h=h,
+                phi=phi, fattore_ackermann=fattore, Ra=ra, Re=re, Pr=pr,
+                naturale_fuori_campo=ra > 0 and not ra_min <= ra <= ra_max,
+                forzata_fuori_campo=re > 0 and (re > 1e8 or not 0.6 <= pr <= 60))

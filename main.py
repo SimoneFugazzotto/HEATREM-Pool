@@ -1,6 +1,7 @@
 """Esegui questo file: legge config.py e salva CSV e immagini separatamente."""
 from pathlib import Path
 import csv
+import json
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -8,7 +9,9 @@ import matplotlib.pyplot as plt
 import config
 from solver import simula
 
-RISULTATI = Path(__file__).resolve().parent/'results'
+# Separo le alternative e il vento per non sovrascrivere il confronto precedente.
+CASO = f'{config.modello_convezione_mista}_vento{config.vento_a_03m_m_s:g}ms'.replace('.', 'p')
+RISULTATI = Path(__file__).resolve().parent/'results'/'scambi_atmosferici'/CASO
 
 
 def scrivi_csv(path, colonne):
@@ -33,6 +36,20 @@ def esporta(r, cartella=RISULTATI/'csv'):
         'Q_piscina_kW': r['Q_piscina_W']/1000, 'Q_fluido_kW': r['Q_fluido_W']/1000,
         'accumulo_parete_kW': r['Q_accumulo_W']/1000,
         'E_parete_MJ': r['E_parete_J']/1e6, 'E_evaporazione_MJ': r['E_evaporazione_J']/1e6,
+        'portata_evaporata_kg_h': r['portata_evaporata_kg_s']*3600,
+        'Q_vapore_uscente_kW': r['Q_evaporazione_W']/1000,
+        'Q_convezione_kW': r['Q_convezione_W']/1000,
+        'Q_irraggiamento_kW': r['Q_irraggiamento_W']/1000,
+        'E_convezione_MJ': r['E_convezione_J']/1e6,
+        'E_irraggiamento_MJ': r['E_irraggiamento_J']/1e6,
+        'h_naturale_W_m2K': r['h_naturale_W_m2K'],
+        'h_forzata_W_m2K': r['h_forzata_W_m2K'],
+        'h0_superficie_W_m2K': r['h0_superficie_W_m2K'],
+        'h_superficie_W_m2K': r['h_superficie_W_m2K'],
+        'phi_ackermann': r['phi_ackermann'], 'fattore_ackermann': r['fattore_ackermann'],
+        'Ra_superficie': r['Ra_superficie'], 'Re_superficie': r['Re_superficie'],
+        'modello_convezione_mista': [r['modello_convezione_mista']]*len(r['tempo_s']),
+        'vento_a_03m_m_s': [r['vento_a_03m_m_s']]*len(r['tempo_s']),
         'T_parete_interna_max_C': r['T_parete_interna_C'].max(axis=0),
         'T_parete_esterna_max_C': r['T_parete_esterna_C'].max(axis=0),
         'lunghezza_ONB_m': r['lunghezza_ONB_m'], 'T_ONB_C': r['T_ONB_C'],
@@ -56,6 +73,8 @@ def grafici(runs, cartella=RISULTATI/'immagini'):
         ('T_piscina_C', 1, 'Temperatura piscina [°C]', 'temperatura_piscina'),
         ('Q_piscina_W', 0.001, 'Potenza ceduta alla piscina [kW]', 'potenza_piscina'),
         ('Q_accumulo_W', 0.001, 'Accumulo termico parete [kW]', 'accumulo_parete'),
+        ('Q_convezione_W', 0.001, 'Potenza convettiva uscente [kW]', 'convezione_superficie'),
+        ('Q_irraggiamento_W', 0.001, 'Potenza radiativa uscente [kW]', 'irraggiamento_superficie'),
         ('evaporata_kg', 1, 'Massa evaporata [kg]', 'massa_evaporata'),
         ('livello_m', 100, 'Livello piscina [cm]', 'livello_piscina'),
         ('lunghezza_ONB_m', 1, 'Lunghezza in boiling sottoraffreddato [m]', 'lunghezza_ONB'),
@@ -95,6 +114,10 @@ def grafici(runs, cartella=RISULTATI/'immagini'):
 def main():
     """Legge i casi, esegue le simulazioni e salva CSV e figure."""
     runs = []
+    RISULTATI.mkdir(parents=True, exist_ok=True)
+    parametri = {k: v for k, v in vars(config).items() if not k.startswith('_')}
+    (RISULTATI/'input.json').write_text(json.dumps(parametri, indent=2), encoding='utf-8')
+    print(f'Convezione: {config.modello_convezione_mista}; vento: {config.vento_a_03m_m_s:g} m/s')
     # Eseguo una simulazione indipendente per ogni lunghezza in config.py.
     for L in config.lunghezze_serpentina_m:
         print(f'L = {L:g} m: simulazione {config.durata_ore:g} ore...', flush=True)
@@ -105,6 +128,8 @@ def main():
         print(f'  {r["evento"]} a {r["tempo_s"][-1]/3600:.3f} h; '
               f'piscina {r["T_piscina_C"][-1]:.3f} °C; '
               f'evaporata {r["evaporata_kg"][-1]:.3f} kg; '
+              f'Qconv {r["Q_convezione_W"][-1]/1000:.3f} kW; '
+              f'Qrad {r["Q_irraggiamento_W"][-1]/1000:.3f} kW; '
               f'max residuo {np.max(abs(r["residuo_J"])):.1f} J', flush=True)
         for avviso in r['avvisi']:
             print('  Avviso:', avviso)

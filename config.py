@@ -1,6 +1,6 @@
 """Modifica i dati qui, poi esegui main.py. Unita SI salvo dove indicate.
 
-Valori conservati dalla versione semplice prima del riordino.
+Geometria e circuito conservati dalla versione semplice prima del riordino.
 Portata e pressione sono imposte; potenza e geometria sono dati del modello
 equivalente, non una simulazione della circolazione naturale o del CHX reale.
 """
@@ -39,9 +39,15 @@ umidita_relativa = 0.50
 vento_a_03m_m_s = 0.0
 pressione_atm_Pa = 101325.0
 
-# Fisica scelta: evaporazione Shah + convezione naturale + ONB Bergles-Rohsenow
-# e boiling sottoraffreddato PRHR/Rohsenow. Nessun modello alternativo.
-# Convezione e irraggiamento verso aria esclusi, come nel caso attuale.
+# Superficie libera: Ts = temperatura uniforme della piscina, senza riparo del bordo.
+# Il vento uniforme segue il lato lungo; cambiare questa lunghezza per altra direzione.
+lunghezza_superficie_vento_m = piscina_lungo_m
+modello_convezione_mista = 'combinata'  # 'combinata' oppure 'massimo'
+temperatura_radiativa_C = 20.0     # temperatura equivalente dell'ambiente visto dall'acqua
+emissivita_acqua = 0.96
+
+# Fisica serpentina: convezione naturale + ONB Bergles-Rohsenow
+# e boiling sottoraffreddato PRHR/Rohsenow. Evaporazione superficiale Shah invariata.
 csf_rohsenow = 0.013               # ipotesi fluido/superficie da verificare
 rohsenow_n = 1.0
 margine_pool_sat_K = 1.0
