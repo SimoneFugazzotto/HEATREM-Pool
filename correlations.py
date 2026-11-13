@@ -263,7 +263,7 @@ def soglia_onb(T_pool, p_Pa, diametro, table):
     return (lo+hi)/2
 
 
-def scambio_esterno(Twall, Tpool, p_Pa, c, table):
+def scambio_esterno(Twall, Tpool, p_Pa, c, table, onset=None, regime_assegnato=None):
     """Flusso W/m2: convezione, poi PRHR al superamento della soglia ONB."""
     sat = saturazione(p_Pa)
     if Tpool >= sat.temperature_C:
@@ -273,10 +273,15 @@ def scambio_esterno(Twall, Tpool, p_Pa, c, table):
     qnc, ho, ra, _ = natural_convection_flux(Twall, Tpool, c.diametro_esterno_m, table)
 
     # Ricavo la temperatura di parete alla quale si innesca il boiling [°C].
-    onset = soglia_onb(Tpool, p_Pa, c.diametro_esterno_m, table)
+    if onset is None:
+        onset = soglia_onb(Tpool, p_Pa, c.diametro_esterno_m, table)
 
     # Segno le celle la cui parete ha raggiunto la soglia ONB.
     active = np.asarray(Twall) >= onset
+    if regime_assegnato is not None:
+        # Selettore esplicito del passo stratificato; le due leggi restano uguali.
+        # A saturazione il ramo PRHR coincide con qnc: sotto resta convezione.
+        active = np.asarray(regime_assegnato) & (np.asarray(Twall) >= sat.temperature_C)
 
     # Calcolo il riferimento Rohsenow per boiling nucleato saturo [W/m²].
     qnb = rohsenow_saturated_heatflux(Twall, sat, c.csf_rohsenow, c.rohsenow_n)

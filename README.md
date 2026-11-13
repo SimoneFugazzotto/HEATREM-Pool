@@ -24,6 +24,7 @@ Se avevi aperto il vecchio workspace, apri quello nuovo e ricarica la finestra.
 
 - `config.py`: geometria, condizioni fisiche e impostazioni numeriche, con unita.
 - `solver.py`: segue l'ordine fisico del calcolo descritto sotto.
+- `piscina.py`: strati verticali, geometria mobile e mescolamento conservativo.
 - `correlations.py`: proprieta IAPWS e correlazioni di scambio, con commenti ai passaggi.
 - `main.py`: esecuzione dei casi, CSV e grafici.
 - `verifica/`: confronto riproducibile con il modello precedente.
@@ -40,14 +41,14 @@ Le sei sezioni accompagnano il calcolo:
    poi h interno con Gnielinski. Calcolo pressione esterna e scambio con la
    piscina. Ottengo tre potenze distinte: fluido-parete, conduzione nella parete,
    parete-piscina. Sono diverse durante l'accumulo nel metallo.
-3. `bilanci`: calcolo le derivate di entalpie, massa, accumuli e temperature
-   di parete. LSODA richiama questa funzione per avanzare nel tempo.
+3. `sorgenti`: potenze condivise dai due modelli. Il riferimento uniforme usa
+   `bilanci` e LSODA; gli strati usano bilanci impliciti di massa ed entalpia.
 4. Eventi: arresto ai limiti di temperatura, validita di Shah, bordo o immersione.
 5. Integrazione: preparo lo stato iniziale, integro e campiono gli istanti di output.
 6. Risultati: ricostruisco gli scambi, controllo il bilancio energetico e preparo
    le grandezze da esportare.
 
-Il vettore `stato` contiene prima le entalpie del circuito, poi entalpia e massa
+Il vettore `stato` contiene prima le entalpie del circuito, poi entalpie e massa
 piscina, massa evaporata ed energie uscenti (vapore, convezione e irraggiamento)
 cumulate, infine le temperature dei
 due nodi di parete. Gli indici e le selezioni hanno nomi espliciti nel codice.
@@ -57,7 +58,10 @@ localizzare gli arresti; i risultati salvati non vengono estrapolati.
 ## Risultati
 
 `results/scambi_atmosferici/<criterio>_vento<velocita>ms/csv/` contiene transitori
-e profili finali; la sottocartella `immagini/` contiene le figure.
+e profili finali del riferimento uniforme. Per il modello stratificato il percorso
+e `results/stratificazione/strati<N>_passo<dt>s/<criterio>_vento<velocita>ms/`.
+La sottocartella `immagini/` contiene le figure. I CSV aggiuntivi `strati_L...`
+e `profilo_finale_piscina_L...` riportano temperature, masse e quote degli strati.
 I percorsi sono relativi a `main.py`, indipendentemente dalla cartella
 usata per avviare Python. Una nuova esecuzione aggiorna i casi eseguiti; gli
 output di eventuali altri casi restano presenti.
@@ -66,7 +70,7 @@ output di eventuali altri casi restano presenti.
 
 Secondario 1D a volumi finiti upwind, con portata e pressione imposte e massa
 di riferimento costante nelle celle. Riscaldatore equivalente nella mandata;
-piscina 0D con massa variabile; parete della serpentina con due nodi per cella
+piscina con massa variabile; parete della serpentina con due nodi per cella
 e resistenza radiale completa.
 
 Interno: Gnielinski 2013 con transizione 2300-4000 e limite laminare Nu=3,66.
@@ -75,13 +79,41 @@ sottoraffreddata, con la stessa commutazione netta della versione precedente.
 Shah descrive soltanto l'evaporazione dalla superficie libera: l'incremento del
 boiling non viene trasformato in perdita di massa.
 
-Non sono ancora modellati stratificazione, trasporto delle bolle, circolazione
+Non sono ancora modellati trasporto delle bolle, circolazione
 naturale del circuito, CHX reale, bifase interno, boiling saturo, sfioro e reintegro.
 Zuber e soltanto una diagnostica. Sono ora inclusi convezione sensibile con
 criterio selezionabile `combinata`/`massimo`, correzione termica di Ackermann
 e irraggiamento verso un ambiente radiativo assegnato. La correlazione di Shah
 resta invariata. Formule, campi, ipotesi e fonti in `SCAMBI_ATMOSFERICI.md`.
 Struttura della serpentina e confronto delle lunghezze restano quelli precedenti.
+
+## Stratificazione verticale
+
+Il valore predefinito `modello_piscina = 'stratificata'` in `config.py` usa
+quattro strati sotto i tubi, una fascia contenente l'intera circonferenza e
+un solo strato sopra: sei volumi in totale. Nel riscaldamento le due regioni
+superiori vengono mescolate, ma la fascia dei tubi resta separata per conservare
+lo scambio conduttivo con il fondo. `modello_piscina = 'uniforme'` conserva il riferimento 0D.
+Il passo implicito e regolato da `passo_stratificazione_s`, entro `max_passo_s`.
+I numeri di strati sotto e sopra sono modificabili separatamente.
+
+Conduzione molecolare e mescolamento delle inversioni seguono il procedimento
+multinodo di Cadafalch et al. (2015); il passo viene risolto di nuovo con i nodi
+invertiti a temperatura comune. Le perdite atmosferiche usano la superficie,
+lo scambio con i tubi la loro fascia. `T_piscina_C` e la media entalpica.
+Non e risolta una portata di ricircolo naturale. Metodo, bilanci, estensioni
+rispetto ai paper e limiti fisici sono in [STRATIFICAZIONE.md](STRATIFICAZIONE.md).
+
+```powershell
+& '.\.venv\Scripts\python.exe' .\verifica\stratificazione.py --rapida
+& '.\.venv\Scripts\python.exe' .\verifica\stratificazione.py
+```
+
+Esiti in `verifica/STRATIFICAZIONE_ESITO.md`. Queste prove verificano il codice;
+non costituiscono validazione sperimentale della piscina.
+Il confronto fra i sei volumi attuali e i venti della prima campagna e in
+`verifica/RIDUZIONE_STRATI_ESITO.md`; si ripete con
+`python verifica/riduzione_strati.py`, usando i risultati originali a venti strati.
 
 I valori attuali sono vasca alta 1 m, livello iniziale 0,30 m e pianta 2 x 4 m.
 I rapporti storici possono usare geometrie diverse: non sono input aggiornati.

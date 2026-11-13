@@ -17,3 +17,7 @@ confronto_file.csv
 
 # Copie di sicurezza locali prima degli aggiornamenti
 archivio/prima_scambi_atmosferici_*/
+archivio/prima_stratificazione_*/
+
+# Copie locali dei documenti bibliografici: nel repository restano i riferimenti.
+verifica/stratificazione/fonti/

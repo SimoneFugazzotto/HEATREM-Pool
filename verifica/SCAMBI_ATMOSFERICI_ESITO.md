@@ -12,7 +12,7 @@ Verifiche delle correlazioni e transitori IAPWS/LSODA: PASSATI.
 | 0 | massimo | 12 | 79.033844 | 301.925145 | 422.618 |
 | 1 | combinata | 8 | 70.906066 | 343.114780 | 711.101 |
 | 1 | combinata | 10 | 70.908156 | 343.784021 | 426.223 |
-| 1 | combinata | 12 | 70.909722 | 344.236975 | 108.44 |
+| 1 | combinata | 12 | 70.909697 | 344.237107 | 212.614 |
 | 1 | massimo | 8 | 70.909703 | 343.179814 | 273.568 |
 | 1 | massimo | 10 | 70.911734 | 343.849492 | 426.27 |
 | 1 | massimo | 12 | 70.913285 | 344.302552 | 122.128 |
@@ -25,10 +25,9 @@ Provati anche vento 3 m/s con entrambi i criteri e arresti a 7.1 C e inizio cond
 
 Il raffinamento riguarda tempo e tabelle; non e una nuova verifica spaziale della serpentina.
 La verifica numerica non e validazione sperimentale del modello combinato.
-Durata delle prove transitorie: 538.3 s.
+Durata delle prove transitorie: 308.4 s.
 
 Riproduzione: `.venv/Scripts/python.exe verifica/scambi_atmosferici.py`.
-
 
 ## Confronto dei criteri a pari serpentina
 
@@ -36,6 +35,6 @@ L = 8 m. Differenze definite come combinata meno massimo.
 
 | Vento [m/s] | T combinata [C] | T massimo [C] | Evaporata combinata [kg] | Evaporata massimo [kg] | Delta massa [kg] |
 |---|---|---|---|---|---|
-| 0 | 79.031092 | 79.031092 | 300.872140 | 300.872140 | 0.000000 |
+| 0 | 79.031092 | 79.031092 | 300.872140 | 300.872140 | -0.000000 |
 | 1 | 70.906066 | 70.909703 | 343.114780 | 343.179814 | -0.065034 |
 | 3 | 53.509511 | 53.606738 | 424.906367 | 426.898865 | -1.992498 |

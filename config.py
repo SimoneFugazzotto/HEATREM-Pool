@@ -34,12 +34,16 @@ piscina_altezza_m = 1.0
 piscina_livello_iniziale_m = 0.30
 piscina_t0_C = 20.0
 luce_fondo_m = 0.05
+modello_piscina = 'stratificata'  # 'stratificata' oppure 'uniforme' (riferimento 0D)
+n_strati_sotto_serpentina = 4   # quattro volumi nei 5 cm sotto i tubi
+n_strati_sopra_serpentina = 1   # piu uno strato dedicato all'intera circonferenza: 6 totali
+passo_stratificazione_s = 30.0   # bilanci impliciti, selettore ONB esplicito; provare meta passo
 aria_t_C = 20.0
 umidita_relativa = 0.50
 vento_a_03m_m_s = 0.0
 pressione_atm_Pa = 101325.0
 
-# Superficie libera: Ts = temperatura uniforme della piscina, senza riparo del bordo.
+# Superficie libera: Ts = temperatura dello strato superiore, senza riparo del bordo.
 # Il vento uniforme segue il lato lungo; cambiare questa lunghezza per altra direzione.
 lunghezza_superficie_vento_m = piscina_lungo_m
 modello_convezione_mista = 'combinata'  # 'combinata' oppure 'massimo'
@@ -52,7 +56,7 @@ csf_rohsenow = 0.013               # ipotesi fluido/superficie da verificare
 rohsenow_n = 1.0
 margine_pool_sat_K = 1.0
 
-# Discretizzazione e integrazione LSODA
+# Discretizzazione; tolleranze LSODA del riferimento uniforme
 n_celle_mandata = 12
 n_celle_serpentina = 40
 n_celle_ritorno = 12

@@ -28,6 +28,8 @@ OUT = RADICE/'results'/'verifica_scambi_atmosferici'
 
 def parametri(**modifiche):
     dati = {k: v for k, v in vars(config).items() if not k.startswith('_')}
+    # Questo confronto isola gli scambi atmosferici dal nuovo modello a strati.
+    dati['modello_piscina'] = 'uniforme'
     return SimpleNamespace(**(dati | modifiche))
 
 
