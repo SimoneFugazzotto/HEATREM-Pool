@@ -69,7 +69,7 @@ When water is heated below colder water, the density of the lower water decrease
 
 Cadafalch et al. (2015), Section 2.4 [R9], describe a *reversion elimination algorithm*: after solving the volume balances, they identify inverted adjacent temperatures and repeat the solve with an **effectively infinite intervolume mixing conductivity** until no inversions remain. HEATREM implements the same algebraic limit by imposing **one common enthalpy** on each contiguous group, without inserting a huge numerical conductivity. All circuit, wall and pool unknowns are then solved together again at the **same** time step. Groups are reassessed from scratch in the following step.
 
-Consider one unstable group \(G=\{a,a+1,\ldots,b\}\). The unknown enthalpies of these volumes at the end of the step are constrained to \(h_G^{n+1}\). Summing their original volume balances cancels every transport term through an **internal** interface; only heat and mass-energy passing across the *two outer group boundaries* remain:
+Consider one unstable group $G=\{a,a+1,\ldots,b\}$. The unknown enthalpies of these volumes at the end of the step are constrained to $h_G^{n+1}$. Summing their original volume balances cancels every transport term through an **internal** interface; only heat and mass-energy passing across the *two outer group boundaries* remain:
 
 **Equation (5.7)**
 
