@@ -39,9 +39,9 @@ T_{\rm ONB}-T_{\rm sat}(p)=0.556
 {p^{1.156}}\right]^{0.3538p^{0.0234}}.
 ```
 
-The empirical expression uses $p$ in **Pa** and $q''$ in **W/m²**. A bounded bisection (35 iterations in the current implementation) finds the threshold. The fixed count is an implementation choice, not a physically fitted parameter. If no bracket is found, the solver raises an error rather than assigning an invented threshold.
+The empirical expression uses $p$ in **Pa** and $q''$ in **W/m²**. The code searches for $T_{\rm ONB}$ by **bisection**: it begins with a lower and upper wall-temperature bound of opposite residual signs, then halves that interval 35 times. For an initial 100 K bracket, the final bracket is narrower than $3\times10^{-9}$ K; this is only numerical root-localization precision, **not** physical accuracy of the ONB correlation. If no root is bracketed, a `ValueError` stops the calculation. A tolerance-based stopping criterion is a possible future numerical improvement.
 
-## 4.4 Nucleate boiling correlation
+## 4.4 Rohsenow correlation for saturated nucleate pool boiling
 
 Rohsenow's saturated nucleate pool-boiling relation [R7] provides one component of the subcooled model. With saturated-liquid and vapor properties at $p_{\rm ext}$,
 
@@ -60,11 +60,11 @@ q''_{\rm NB}=\mu_{l,s}h_{fg}
 \left[\frac{c_{p,l,s}\Delta T_s}{C_{sf}h_{fg}Pr_{l,s}^{n_R}}\right]^3 .
 ```
 
-$C_{sf}$ is an empirical surface/fluid coefficient and $n_R$ an empirical exponent. Their default values are assumed inputs and have not been calibrated for the HEATREM coil.
+$C_{sf}$ is an empirical **surface–fluid interaction coefficient** and $n_R$ is a Prandtl-number exponent [R7]. The present defaults ($C_{sf}=0.013$, $n_R=1$) were selected as provisional reference values, **not** calculated from the tube material or fitted to HEATREM experiments. The actual tube metal, surface roughness and wettability remain to be identified, and $C_{sf}$ may need to be revised; see [OQ-01](../review/OPEN_QUESTIONS.md) and [OQ-04](../review/OPEN_QUESTIONS.md).
 
 ## 4.5 Combined subcooled heat flux
 
-The code combines bulk subcooled natural convection and a nucleate boiling term as described for a PRHR exchanger by Liu et al. [R6]:
+**Why not use Rohsenow alone?** Equation (4.5) describes *saturated nucleate pool boiling*. Here the wall may exceed local saturation while the surrounding pool water remains **subcooled** ($T_b<T_{\rm sat}$). Convection still transfers heat to the bulk, while bubbles near the wall may nucleate and condense without escaping the pool. The code therefore uses the empirical combination reported for a submerged PRHR exchanger by Liu et al. [R6], rather than applying (4.5) as the entire wall flux:
 
 **Equation (4.6)**
 
@@ -83,7 +83,7 @@ q''_{\rm NC},& T_{w,o}<T_{\rm ONB},\\
 \end{cases}
 ```
 
-In (4.6), $h_o$ retains the value calculated with the actual subcooled bulk temperature. The diagnostic additional heat flux is
+The subtraction $q''_{{\rm sat},NC}$ in (4.7) is **part of the published empirical PRHR formula**: it adjusts the nucleate term before the two contributions are combined in quadrature. It is **not** an independently computed saturated-convection solution, because (4.6) retains the same $h_o$ evaluated using the actual subcooled film temperature. This is a phenomenological closure, not a mechanistic partition that has been verified specifically for HEATREM. The diagnostic additional heat flux is
 
 **Equation (4.8)**
 
@@ -91,9 +91,7 @@ In (4.6), $h_o$ retains the value calculated with the actual subcooled bulk temp
 q''_{\rm extra}=\max(q''_o-q''_{\rm NC},0).
 ```
 
-This additional flux is **not** converted into evaporated mass. The threshold equation (4.3) and the boiling curve (4.5) are independent empirical relations; a slight discontinuity can arise at ONB, discussed in the repository ONB investigation [S3].
-
-In the **uniform-pool LSODA** model, the branch is evaluated from the current state. In the **stratified backward-Euler** model, the branch selector is fixed at the beginning of each substep while the selected heat flux is evaluated at the new temperatures. That choice avoids some nonlinear convergence issues near a discontinuous switch; it is explicitly part of the numerical method.
+The additional flux is **not** converted into a vapor mass-flow source. Switching at ONB is **abrupt**. Equations (4.3) and (4.5) do not impose the equality $q''_{\rm NB}=q''_{{\rm sat},NC}$ at the switching temperature; therefore (4.7) can have a finite jump. As a consequence, repeated switching near ONB is numerically possible, as reported in the original code investigation [S3]. The time-integration treatment of this switch is explained separately in [Section 7](07-numerical-methods.md).
 
 ## 4.6 Critical heat flux diagnostic
 
@@ -107,6 +105,6 @@ q''_{\rm CHF,Z}=0.131h_{fg}\sqrt{\rho_{v,s}}
 \chi_{\rm CHF}=\frac{\max_j q''_{o,j}}{q''_{\rm CHF,Z}}.
 ```
 
-It supplies a scale for comparison; the code does not use $\chi_{\rm CHF}$ to select another heat-transfer regime.
+**Physical meaning:** critical heat flux (CHF) is the maximum heat flux in a boiling curve before a deterioration of wall cooling can occur. The Zuber expression [R8] is for an idealized, saturated pool and is only a **reference scale** for these subcooled, confined-coil conditions. The diagnostic $\chi_{\rm CHF}$ compares our largest local predicted heat flux with this reference. Values at or above one produce a warning, but the code does not change regime or assert a verified safety limit.
 
 **Implementation:** correlations.py: natural_convection_flux, soglia_onb, bergles_rohsenow_superheat_K, rohsenow_saturated_heatflux, scambio_esterno, zuber_saturated_chf_W_m2. See [bibliography](09-references.md).
