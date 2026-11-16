@@ -9,10 +9,10 @@ The program reads input parameters from config.py. The table below describes the
 | Heater power and heated supply length | 50 kW; 1.0 m |
 | Circuit mass flow and absolute pressure | 0.10 kg/s; 80 bar |
 | Circuit inlet-state initialization | Entire circuit initially 30 °C |
-| Supply and return lengths | 8.5 m and 6.5 m, respectively |
+| Supply and return lengths | **15 m and 14 m**, respectively (preliminary reconstruction of Bonifetto technical documentation) |
 | Coil lengths investigated | 8, 10 and 12 m |
 | Internal/outer tube diameters | 52.5 / 60.3 mm |
-| Wall density, heat capacity, thermal conductivity | 7850 kg/m³; 500 J/(kg K); 16 W/(m K) |
+| Wall material and thermal properties | **Metal/grade to be identified**; provisional inputs: 7850 kg/m³; 500 J/(kg K); 16 W/(m K) ([OQ-01](../review/OPEN_QUESTIONS.md)) |
 | Pool plan, wall height and initial level | 2 × 4 m; 1 m; 0.30 m |
 | Initial pool and tube-wall temperatures | 20 °C |
 | Tube bottom clearance | 0.05 m |
@@ -27,7 +27,7 @@ The program reads input parameters from config.py. The table below describes the
 | IAPWS temperature table interval | approximately 0.5 °C |
 | LSODA relative tolerance | $3\times10^{-5}$ |
 
-The **preliminary engineering geometry** in the project's technical attachment (Table 2 and Figure 4, secondary circuit) gives vertical segments H1 = 1.5 m and H2 = 5.5 m and horizontal segments S1 = 5 m, S2 = 2 m and S3 = 1 m. These are dimensions of *identified drawing segments*, not an explicit tabulation of the lengths assigned to each complete supply/return path. Summing H1 + H2 + S1 + S2 + S3 gives 15 m; which segments occur along each of the two flow paths must be established before assigning a design value to L_m or L_r. **The running Python configuration still uses L_m = 8.5 m and L_r = 6.5 m.** This discrepancy is documented for reconciliation, and no simulation parameters have been changed by this manual revision.
+The supply and return lengths are **preliminary geometry input values** taken from a first reconstruction of Bonifetto's technical documentation. They are set in `config.py` to 15 m and 14 m, respectively. The updated external pipe length is therefore 29 m, excluding the immersed coil. With the configured 12 supply cells, the 1 m equivalent-heater region lies entirely within the first supply cell; that cell receives all 50 kW. The numerical results and verification reports created with the older lengths require new runs before being attributed to this configuration ([OQ-07](../review/OPEN_QUESTIONS.md)).
 
 ## 8.2 Input and execution
 
