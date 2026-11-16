@@ -156,6 +156,6 @@ R_E=\Delta E_c+\Delta E_w+\Delta E_p-\dot Q_Ht
 R_M=M_p+M_{\rm ev}-M_{p,0}.
 ```
 
-A small value of $R_E$ or $R_M$ indicates numerical consistency with the **modeled conservation equations**. It is not a measurement of error in the boiling or evaporation correlations.
+Small residuals $R_E$ and $R_M$ indicate consistency between the integrated solution and the conservation balances.
 
 **Code:** `solver.simula`, `solver.sorgenti`, `solver.bilanci`, `piscina.passo_implicito` and `piscina.integra_strati`. **Numerical references:** [R18], [R19], [R23], [R24]; verification reports [S2].
