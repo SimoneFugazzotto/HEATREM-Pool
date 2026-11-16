@@ -72,7 +72,7 @@ This creates separate outputs for each requested coil length. A configuration JS
 | T_ONB_C | Local onset temperature determined by empirical correlation |
 | lunghezza_ONB_m | Sum of lengths of coil cells assigned to ONB |
 | extra_W_m | Positive extra heat transfer per unit length from (4.8) |
-| rapporto_CHF | Zuber CHF diagnostic ratio (4.9) |
+| rapporto_CHF | **CHF reference ratio**: predicted maximum local heat flux divided by the Zuber saturated-pool reference value, used only as an indicator (4.9) |
 | Q_convezione_W / Q_irraggiamento_W | Outgoing sensible-convective and radiative surface powers |
 | Q_evaporazione_W | Enthalpy carried out with the vapor |
 | E_evaporazione_J / E_convezione_J / E_irraggiamento_J | Cumulative outgoing energies |
