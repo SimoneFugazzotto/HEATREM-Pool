@@ -11,6 +11,8 @@ This file tracks **unresolved technical or scientific questions**. An item is cl
 | OQ-05 / Acrobat 075–076 | Explicit liquid-side interface-temperature comparison | Reviewer recalled a sensitivity result, but inputs and numerical outputs have not been independently recovered. | Locate original formulation, code, configuration and output before adding quantitative claims. | Medium |
 | OQ-06 / Acrobat 022, 098 | Documentation illustrations and publication quality | Illustrations have not been replaced or rendered as a full site. | Prepare accurate tube geometry figure and check all equations/links in published pages. | Medium |
 
+| OQ-08 / Acrobat 039 | Optimize the fixed 35 ONB bisections | **Open — low priority.** Thirty-five iterations are a numerical implementation choice; any reduction has not been tested for impact on runtime or solution. | Profile the time spent in ONB threshold evaluation; compare iteration counts (or tolerance-based termination) against the current reference. Check wall temperatures, onset time, heat fluxes, pool/evaporation results and conservation audits before changing the implementation. | Low |
+
 ## Notes
 
 - **Model inputs vs. material identity:** Values in `config.py` are valid *numerical inputs* but not automatically validated *physical properties of the manufactured tube*.
