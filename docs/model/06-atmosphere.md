@@ -111,41 +111,76 @@ Ra_n=\frac{gL_n^3|\rho_a-\rho_s|}{\rho_f\nu_f\alpha_f}.
 
 $\rho_s$ and $\rho_a$ are the total moist-gas densities at surface and ambient states; $\rho_f$ is that of the film. The density difference includes thermal and composition effects on buoyancy. For a horizontal surface, the coded natural-convection correlations [R14] are
 
-**Equation (6.10)**
+**Equation (6.10) — Natural-convection branches**
+
+For unstable buoyancy, $\rho_s<\rho_a$, and $Ra_n<10^7$:
 
 ```math
-Nu_n=\begin{cases}
-0.54Ra_n^{1/4},&\rho_s<\rho_a,\ Ra_n<10^7,\\
-0.15Ra_n^{1/3},&\rho_s<\rho_a,\ Ra_n\ge10^7,\\
-0.27Ra_n^{1/4},&\rho_s\ge\rho_a,
-\end{cases}
-\qquad h_n=\frac{k_fNu_n}{L_n}.
+Nu_n=0.54Ra_n^{1/4}.
+```
+
+For unstable buoyancy, $\rho_s<\rho_a$, and $Ra_n\geq10^7$:
+
+```math
+Nu_n=0.15Ra_n^{1/3}.
+```
+
+For stable buoyancy, $\rho_s\geq\rho_a$:
+
+```math
+Nu_n=0.27Ra_n^{1/4}.
+```
+
+For all three branches, $h_n$ is calculated as:
+
+```math
+h_n=\frac{k_fNu_n}{L_n}.
 ```
 
 The reference applicability intervals for the three natural-convection branches are, respectively, $10^4\leq Ra_n<10^7$, $10^7\leq Ra_n\leq10^{11}$ and $10^5\leq Ra_n\leq10^{10}$. **If a calculated Rayleigh number lies outside its branch's interval, the current model still evaluates the same correlation and reports a validity warning.** This is an **extrapolation**: the fitted relation is being used in conditions for which its published applicability is not established. The value of $h_n$ is not artificially held constant at a boundary. A reviewer-requested configurable *stop instead of warning* remains an unimplemented code change ([OQ-03](../review/OPEN_QUESTIONS.md)); the hard physical stops of Section 7.5 remain active.
 
 For forced flow over an isothermal plate [R14]:
 
-**Equation (6.11)**
+**Equation (6.11) — Forced convection**
+
+The Reynolds number is
 
 ```math
-Re_f=\frac{uL_f}{\nu_f},\quad
-Nu_f=\begin{cases}
-0.664Re_f^{1/2}Pr_f^{1/3},&Re_f\le5\times10^5,\\
-(0.037Re_f^{4/5}-871)Pr_f^{1/3},&Re_f>5\times10^5,
-\end{cases}
-\quad h_f=\frac{k_fNu_f}{L_f}.
+Re_f=\frac{uL_f}{\nu_f}.
+```
+
+For $Re_f\leq5\times10^5$:
+
+```math
+Nu_f=0.664Re_f^{1/2}Pr_f^{1/3}.
+```
+
+For $Re_f>5\times10^5$:
+
+```math
+Nu_f=(0.037Re_f^{4/5}-871)Pr_f^{1/3}.
+```
+
+The corresponding forced-convection coefficient is
+
+```math
+h_f=\frac{k_fNu_f}{L_f}.
 ```
 
 The two alternative combinations implemented for sensible convection are
 
-**Equation (6.12)**
+**Equation (6.12) — Mixed-convection options**
+
+For the **combined** model (§combinata§ in §config.py§):
 
 ```math
-h_0=\begin{cases}
-(h_n^{3.5}+h_f^{3.5})^{1/3.5},&\text{combined},\\
-\max(h_n,h_f),&\text{maximum}.
-\end{cases}
+h_0=(h_n^{3.5}+h_f^{3.5})^{1/3.5}.
+```
+
+For the **maximum** model (§massimo§ in §config.py§):
+
+```math
+h_0=\max(h_n,h_f).
 ```
 
 For the combined option, the exponent **3.5** is taken from the mixed-convection combination used in **ASTM C680** [R15]. **In HEATREM**, $h_n$ is calculated with $L_n=A_p/P_p$, whereas $h_f$ uses the wind-flow length $L_f$ (nominally the 4 m long side of the pool). The two coefficients, even though obtained from different characteristic lengths, are combined using that same exponent. The alternative *maximum* option selects the larger HTC directly. These are two available engineering modeling options for the free surface.
