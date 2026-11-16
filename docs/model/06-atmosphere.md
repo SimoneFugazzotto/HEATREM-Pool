@@ -171,13 +171,13 @@ The two alternative combinations implemented for sensible convection are
 
 **Equation (6.12) — Mixed-convection options**
 
-For the **combined** model (§combinata§ in §config.py§):
+For the **combined** model (`combinata` in `config.py`):
 
 ```math
 h_0=(h_n^{3.5}+h_f^{3.5})^{1/3.5}.
 ```
 
-For the **maximum** model (§massimo§ in §config.py§):
+For the **maximum** model (`massimo` in `config.py`):
 
 ```math
 h_0=\max(h_n,h_f).
