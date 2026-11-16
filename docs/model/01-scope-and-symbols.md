@@ -8,13 +8,14 @@ The physical process follows: electric-equivalent heat source → circulating wa
 
 In the reduced enthalpy formulation, the overall energy paths satisfy
 
-$$
+**Equation (1.1)**
+
+```math
 \dot Q_H=\frac{dE_c}{dt}+\frac{dE_w}{dt}+\dot Q_{w\to p},
 \qquad
 \dot Q_{w\to p}=\frac{dE_p}{dt}
  +\dot m_{\mathrm{ev}}h_v+\dot Q_{\mathrm{conv}}+\dot Q_{\mathrm{rad}} .
-\tag{1.1}
-$$
+```
 
 Here $E_c=\sum_j M_{c,j}h_{c,j}$, $E_w=\sum_j (C_{w,i,j}T_{w,i,j}+C_{w,o,j}T_{w,o,j})$, and $E_p=\sum_i M_{p,i}h_{p,i}$. The chosen energy reference cancels in the differences used to test conservation. Changes in the pool's mass are included in the derivative of $E_p$. Gravitational, kinetic and mechanical-work terms are neglected in these equations.
 
