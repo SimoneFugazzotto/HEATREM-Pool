@@ -4,7 +4,7 @@ Living technical manual for the HEATREM Python model. Written in English, ready 
 
 The physical model was initially reviewed against commit [acf1aae](https://github.com/SimoneFugazzotto/HEATREM/commit/acf1aae895549e23aa45940bdefc35a955491808). **This review branch also changes the reference circuit geometry to 15 m supply and 14 m return**; the numerical verification reports in the repository predate that input revision. The prior numerical verification reports have not yet been rerun for the updated inputs. Numerical verification and experimental validation remain distinct.
 
-## Chapters
+**Find a symbol quickly:** [Symbols and equations — searchable index](SYMBOLS.md) (for example, search for `p_v,s` to find its definition and equation).\n\n## Chapters
 
 1. [Scope and notation](model/01-scope-and-symbols.md)
 2. [Geometry and properties](model/02-geometry-and-properties.md)
