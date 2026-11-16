@@ -69,18 +69,48 @@ When water is heated below colder water, the density of the lower water decrease
 
 Cadafalch et al. (2015), Section 2.4 [R9], describe a *reversion elimination algorithm*: after solving the volume balances, they identify inverted adjacent temperatures and repeat the solve with an **effectively infinite intervolume mixing conductivity** until no inversions remain. HEATREM implements the same algebraic limit by imposing **one common enthalpy** on each contiguous group, without inserting a huge numerical conductivity. All circuit, wall and pool unknowns are then solved together again at the **same** time step. Groups are reassessed from scratch in the following step.
 
-Consider one unstable group $G=\{a,a+1,\ldots,b\}$. The unknown enthalpies of these volumes at the end of the step are constrained to $h_G^{n+1}$. Summing their original volume balances cancels every transport term through an **internal** interface; only heat and mass-energy passing across the *two outer group boundaries* remain:
+Consider an unstable group $G$ of adjacent water volumes, indexed from $a$ to $b$. The model imposes a **common final specific enthalpy** on all volumes in the group:
 
-**Equation (5.7)**
+**Equation (5.7a) — Mixing constraint**
 
 ```math
-h_i^{n+1}=h_G^{n+1}\quad(i\in G),\qquad
-\sum_{i=a}^{b}\left(M_i^{n+1}h_G^{n+1}-M_i^nh_i^n\right)
-=\Delta t\left[\sum_{i=a}^{b}S_i^{n+1}
-+\Phi_{a-1/2}^{n+1}-\Phi_{b+1/2}^{n+1}\right].
+h_i^{n+1}=h_G^{n+1}\qquad (i\in G).
 ```
 
-The first term on the left is the final enthalpy stored in the mixed group; the second subtracts its initial enthalpy. The right-hand side is the **net energy added during the step** by tube/surface sources and the group's exterior interfaces. For example, if no energy enters or leaves two neighboring volumes and their masses remain unchanged, their common final enthalpy is simply
+The **initial stored energy** of the group is the sum of the individual volume energies:
+
+**Equation (5.7b) — Initial energy**
+
+```math
+E_G^n=\sum_{i=a}^{b}M_i^n h_i^n.
+```
+
+Because the final specific enthalpy is common, the **final stored energy** is
+
+**Equation (5.7c) — Final energy**
+
+```math
+E_G^{n+1}=h_G^{n+1}\sum_{i=a}^{b}M_i^{n+1}.
+```
+
+To express the net energy added, define the sum of the group source powers:
+
+```math
+S_G^{n+1}=\sum_{i=a}^{b}S_i^{n+1}.
+```
+
+When the individual volume balances are summed, transfers across **internal interfaces cancel**. Only the fluxes through the lower and upper boundaries remain:
+
+**Equation (5.7d) — Conservative group balance**
+
+```math
+\frac{E_G^{n+1}-E_G^n}{\Delta t}
+=S_G^{n+1}+\Phi_{a-1/2}^{n+1}-\Phi_{b+1/2}^{n+1}.
+```
+
+Here $S_G$ is the net external power applied within the group [W]. The terms $\Phi_{a-1/2}$ and $\Phi_{b+1/2}$ [W] are **signed upward** energy fluxes through its lower and upper faces, respectively. Equation (5.7d) conserves the group's energy while allowing mass to move between its constituent volumes.
+
+For example, if two adjacent volumes neither exchange energy with their surroundings nor change mass, the common final enthalpy follows from conservation:
 
 ```math
 h_G=\frac{M_a h_a+M_{a+1}h_{a+1}}{M_a+M_{a+1}}.
