@@ -2,9 +2,9 @@
 
 ## 1.1 Purpose and problem definition
 
-HEATREM is a transient reduced-order thermal-hydraulic Python model for assessing heat rejection from a closed water circuit through a submerged tube to an open pool. Its target outputs are temperatures, heat flows, pool stratification, water inventory and evaporative losses. The experimental HEATREM facility, documented by Testoni *et al.*, includes two loops and an intermediate heat exchanger; the Python model represents **one equivalent loop** with imposed mass flow, pressure and heating. The primary circuit and the intermediate compact exchanger are outside the modeled domain.
+HEATREM is a transient reduced-order thermal-hydraulic Python model for assessing heat rejection from a closed water circuit through a submerged tube to an open pool. Its target outputs are temperatures, heat flows, pool stratification, water inventory and evaporative losses. The Python model represents **one equivalent closed loop** with imposed mass flow, pressure and heating. Its purpose is to evaluate heat transfer from the loop into the pool and losses from the exposed water surface.
 
-The physical process follows: electric-equivalent heat source → circulating water → tube inner surface → tube wall → external water → pool free surface → atmosphere. The pool also stores energy, so the heater power and instantaneous heat delivered to the pool can differ.
+Heat from the equivalent heater is deposited in circulating water, conducted through the submerged tube wall into the pool, and ultimately removed through the free surface. During the transient, some energy is stored by the circuit water, the metal and the pool. The pool also stores energy, so the heater power and instantaneous heat delivered to the pool can differ.
 
 In the reduced enthalpy formulation, the overall energy paths satisfy
 
