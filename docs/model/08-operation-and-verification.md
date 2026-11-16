@@ -27,7 +27,7 @@ The program reads input parameters from config.py. The table below describes the
 | IAPWS temperature table interval | approximately 0.5 °C |
 | LSODA relative tolerance | $3\times10^{-5}$ |
 
-The supply and return lengths are **preliminary geometry input values** taken from a first reconstruction of Bonifetto's technical documentation. They are set in `config.py` to 15 m and 14 m, respectively. The updated external pipe length is therefore 29 m, excluding the immersed coil. With the configured 12 supply cells, the 1 m equivalent-heater region lies entirely within the first supply cell; that cell receives all 50 kW. The numerical results and verification reports created with the older lengths require new runs before being attributed to this configuration ([OQ-07](../review/OPEN_QUESTIONS.md)).
+The supply and return lengths are **preliminary geometry input values** taken from a first reconstruction of Bonifetto's technical documentation. They are set in `config.py` to 15 m and 14 m, respectively. The updated external pipe length is therefore 29 m, excluding the immersed coil. With the configured 12 supply cells, the 1 m equivalent-heater region lies entirely within the first supply cell; that cell receives all 50 kW. The earlier verification reports were calculated with the previous lengths and have not been rerun for these updated inputs.
 
 ## 8.2 Input and execution
 
