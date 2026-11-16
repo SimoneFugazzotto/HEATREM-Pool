@@ -10,7 +10,6 @@ This file tracks **unresolved technical or scientific questions**. An item is cl
 | OQ-04 / Acrobat 045–049 | ONB model applicability and switching | Empirical incipience and boiling closure can produce a discontinuity near the switch. | Verify scientific provenance, assess numerical sensitivity and compare alternative onset/transition choices. | High |
 | OQ-05 / Acrobat 075–076 | Explicit liquid-side interface-temperature comparison | Reviewer recalled a sensitivity result, but inputs and numerical outputs have not been independently recovered. | Locate original formulation, code, configuration and output before adding quantitative claims. | Medium |
 | OQ-06 / Acrobat 022, 098 | Documentation illustrations and publication quality | Illustrations have not been replaced or rendered as a full site. | Prepare accurate tube geometry figure and check all equations/links in published pages. | Medium |
-| OQ-07 / input revision 2026-11-16 | Updated supply/return lengths | **Configuration changed** to **15 m** supply and **14 m** return based on a preliminary reconstruction of Bonifetto technical documentation. The numerical verification reports were produced for the earlier configuration. | Re-run simulations, energy/mass residual checks and sensitivity tests with the new lengths; update any reported numerical results. The configured lengths themselves are no longer an unresolved editing request. | High |
 
 ## Notes
 
