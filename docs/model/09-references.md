@@ -13,8 +13,8 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[R5]** S. W. Churchill and H. H. S. Chu, *Correlating equations for laminar and turbulent free convection from a horizontal cylinder*, International Journal of Heat and Mass Transfer 18 (1975), 1049–1053. https://doi.org/10.1016/0017-9310(75)90222-7
 - **[R6]** Y.-B. Liu et al., *Transient analysis and optimization of passive residual-heat removal heat exchanger in advanced nuclear power plant*, Nuclear Science and Techniques 33 (2022), article 106, Section 2, Eqs. 4–9. https://doi.org/10.1007/s41365-022-01083-1
-- **[R7]** W. M. Rohsenow, original work on saturated nucleate pool boiling and fluid/surface coefficient (1951–1952); see the MIT original report discussed in repository file archivio/versione_precedente/INDAGINE_SCIENTIFICA_ONB.md.
-- **[R8]** N. Zuber, classical hydrodynamic critical heat flux relation for saturated pool boiling; applied in this program **only as a diagnostic**. The correlation and its range should be checked against the original source before safety use.
+- **[R7]** W. M. Rohsenow, *A Method of Correlating Heat Transfer Data for Surface Boiling of Liquids*, MIT Heat Transfer Laboratory Technical Report 6627-5 (1951), published in Transactions ASME 74 (1952), 969–976. Primary report: https://dspace.mit.edu/entities/publication/faf41c6d-841c-4f95-9967-81b5b0f1cb1a . The original reports the surface–fluid-dependent $C_{sf}$.
+- **[R8]** N. Zuber, *Hydrodynamic Aspects of Boiling Heat Transfer*, U.S. AEC Report AECU-4439 (1959), DOI https://doi.org/10.2172/4175511 ; primary record: https://digital.library.unt.edu/ark:/67531/metadc872491/ . This saturated-pool CHF estimate is only a diagnostic in HEATREM.
 
 ## Pool stratification and evaporation
 
