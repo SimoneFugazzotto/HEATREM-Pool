@@ -1,6 +1,7 @@
 """Modifica i dati qui, poi esegui main.py. Unita SI salvo dove indicate.
 
-Geometria e circuito conservati dalla versione semplice prima del riordino.
+Geometria nominale del circuito aggiornata da ricostruzione preliminare
+della documentazione tecnica di Bonifetto (mandata e ritorno).
 Portata e pressione sono imposte; potenza e geometria sono dati del modello
 equivalente, non una simulazione della circolazione naturale o del CHX reale.
 """
@@ -16,8 +17,8 @@ pressione_secondario_bar_abs = 80.0
 portata_kg_s = 0.10
 temperatura_iniziale_secondario_C = 30.0
 massa_immagazzinata_rho_riferimento_C = 30.0
-lunghezza_mandata_m = 8.5          # ripartizione ipotizzata dei 15 m esterni
-lunghezza_ritorno_m = 6.5
+lunghezza_mandata_m = 15.0         # stima preliminare dalla documentazione Bonifetto
+lunghezza_ritorno_m = 14.0         # stima preliminare dalla documentazione Bonifetto
 lunghezza_riscaldata_m = 1.0      # riscaldatore equivalente nella mandata
 diametro_interno_m = 0.0525
 diametro_esterno_m = 0.0603
