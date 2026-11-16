@@ -2,7 +2,7 @@
 
 Living technical manual for the HEATREM Python model. Written in English, ready for source-code translation and GitHub version review.
 
-This documentation is tied to baseline commit [acf1aae](https://github.com/SimoneFugazzotto/HEATREM/commit/acf1aae895549e23aa45940bdefc35a955491808). Numerical verification and experimental validation are distinct.
+The physical model was initially reviewed against commit [acf1aae](https://github.com/SimoneFugazzotto/HEATREM/commit/acf1aae895549e23aa45940bdefc35a955491808). **This review branch also changes the reference circuit geometry to 15 m supply and 14 m return**; the numerical verification reports in the repository predate that input revision. See [Open Questions](review/OPEN_QUESTIONS.md) for reruns required. Numerical verification and experimental validation remain distinct.
 
 ## Chapters
 
