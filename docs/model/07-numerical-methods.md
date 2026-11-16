@@ -132,11 +132,15 @@ At saved time $t$, the changes in energy stored in the circuit, pool and wall ar
 **Equation (7.5)**
 
 ```math
-\Delta E_w=\sum_j C_{w,i,j}\,[T_{w,i,j}(t)-T_{w,i,j}(0)]
+\Delta E_w=\Delta E_{w,i}+\Delta E_{w,o},
 ```
 
 ```math
-\qquad+\sum_j C_{w,o,j}\,[T_{w,o,j}(t)-T_{w,o,j}(0)].
+\Delta E_{w,i}=\sum_j C_{w,i,j}[T_{w,i,j}(t)-T_{w,i,j}(0)],
+```
+
+```math
+\Delta E_{w,o}=\sum_j C_{w,o,j}[T_{w,o,j}(t)-T_{w,o,j}(0)].
 ```
 
 For constant heater power the **energy and mass conservation residuals** are
