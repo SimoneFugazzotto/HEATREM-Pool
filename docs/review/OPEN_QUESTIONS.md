@@ -1,6 +1,6 @@
 # HEATREM — Open technical questions
 
-This file tracks **unresolved technical or scientific questions** separately from direct questions answered in conversation. An item is closed only when the requested action and any necessary verification have actually been completed. Update this file in the same pull request as the corresponding work.
+This file tracks **unresolved technical or scientific questions**. An item is closed only when the requested action and any necessary verification have actually been completed. Update this file in the same pull request as the corresponding work.
 
 | ID | Topic | Current state | Required action | Priority |
 |---|---|---|---|---|
