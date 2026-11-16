@@ -6,19 +6,21 @@ The modeled flow path is closed: **supply leg (mandata) → submerged coil → r
 
 For cell $j$ with internal diameter $D_i$ and axial length $\Delta x_j$:
 
-$$
+**Equation (2.1)**
+
+```math
 A_i=\frac{\pi D_i^2}{4},\quad V_{c,j}=A_i\Delta x_j,\quad
 A_{w,i,j}=\pi D_i\Delta x_j,\quad A_{w,o,j}=\pi D_o\Delta x_j .
-\tag{2.1}
-$$
+```
 
 $A_i$ is the cross section; $V_{c,j}$ the fluid volume; $A_{w,i,j}$ and $A_{w,o,j}$ the inside and outside heat-transfer surfaces. The constant reference mass assigned to a circuit cell is
 
-$$
+**Equation (2.2)**
+
+```math
 M_{c,j}=\rho_{\rm ref}V_{c,j},\qquad
 \rho_{\rm ref}=\rho_{\rm IF97}(T_{\rm ref},p_c).
-\tag{2.2}
-$$
+```
 
 Actual temperature-dependent density remains available for transport-property evaluation; the approximation concerns **stored circuit mass**, which does not change.
 
@@ -26,12 +28,13 @@ Actual temperature-dependent density remains available for transport-property ev
 
 A prescribed $\dot Q_H$ is distributed over a heated section $[0,L_H]$ at the beginning of the supply leg. If supply cell $j$ covers $[x_{j-1/2},x_{j+1/2}]$, the heated overlap and assigned cell power are
 
-$$
+**Equation (2.3)**
+
+```math
 \ell_{H,j}=\max\{0,\min(x_{j+1/2},L_H)-x_{j-1/2}\},
 \qquad
 \dot Q_{H,j}=\dot Q_H\frac{\ell_{H,j}}{\sum_{k\in\mathrm{supply}}\ell_{H,k}} .
-\tag{2.3}
-$$
+```
 
 Thus $\sum_j\dot Q_{H,j}=\dot Q_H$. The heater is a fluid enthalpy source. It has no separate structural temperature or thermal inertia.
 
@@ -39,16 +42,18 @@ Thus $\sum_j\dot Q_{H,j}=\dot Q_H$. The heater is a fluid enthalpy source. It ha
 
 Each coil cell contains two thermal degrees of freedom, representing its inner and outer metal temperatures. The mass, node heat capacities and exact cylindrical radial resistance used by the model are
 
-$$
+**Equation (2.4)**
+
+```math
 M_{w,j}=\rho_w\frac{\pi}{4}(D_o^2-D_i^2)\Delta x_j,\qquad
 C_{w,i,j}=C_{w,o,j}=\frac{M_{w,j}c_{p,w}}{2},
-\tag{2.4}
-$$
+```
 
-$$
+**Equation (2.5)**
+
+```math
 R_{w,j}=\frac{\ln(D_o/D_i)}{2\pi k_w\Delta x_j}.
-\tag{2.5}
-$$
+```
 
 The selected material properties $(\rho_w,c_{p,w},k_w)$ are input assumptions. Radial mesh sensitivity has not yet been established by comparison with a four-node or fine-grid wall model; such a test would quantify transient temperature and ONB-timing differences.
 
@@ -56,28 +61,31 @@ The selected material properties $(\rho_w,c_{p,w},k_w)$ are input assumptions. R
 
 For pool plan area $A_p=b\,l$, initial level $H_0$ and immersed coil length $L$, the modeled tube displacement and initial water mass are
 
-$$
+**Equation (2.6)**
+
+```math
 V_{\rm tube}=\frac{\pi D_o^2}{4}L,\qquad
 M_{p,0}=\rho_{\rm IF97}(T_{p,0},p_a)\left(A_pH_0-V_{\rm tube}\right).
-\tag{2.6}
-$$
+```
 
 In the vertically stratified option, $N_b$ nodes occupy the clearance between floor and tube bottom $z_b$, one node occupies the full tube-diameter band from $z_b$ to $z_c=z_b+D_o$, and $N_u$ nodes occupy the region above it. The number of pool nodes is $N_p=N_b+1+N_u$.
 
 The lower and tube-band volumes are fixed geometrically; their mass changes as density changes, with compensating transfers across the layer faces. The tube-band water volume is $A_pD_o-V_{\rm tube}$. The upper region has variable level and therefore variable volume. The total mass and geometry obey
 
-$$
+**Equation (2.7)**
+
+```math
 M_p=\sum_i M_i,\qquad
 A_p H(t)=V_{\rm tube}+\sum_i\frac{M_i(t)}{\rho_i(t)}.
-\tag{2.7}
-$$
+```
 
 The outer pressure supplied to the coil heat-transfer closure includes the hydrostatic head above the tube-containing band:
 
-$$
+**Equation (2.8)**
+
+```math
 p_{\rm ext}=p_a+\frac{g}{A_p}\sum_{i>\mathrm{tube\ band}}M_i,\qquad g=9.80665\ \mathrm{m/s^2}.
-\tag{2.8}
-$$
+```
 
 The geometric tank height $H_{\rm tank}$ is used only to detect the modeled overflow limit; in the current equations it does not modify any heat-transfer coefficient.
 
@@ -85,29 +93,32 @@ The geometric tank height $H_{\rm tank}$ is used only to detect the modeled over
 
 The Python package `iapws` evaluates liquid-water properties according to IAPWS-IF97 [R1]:
 
-$$
+**Equation (2.9)**
+
+```math
 (h,\rho,c_p,\mu,k,\beta)=\mathcal P_{\rm IF97}(T,p),\qquad
 T=\mathcal T_{\rm table}(h;p).
-\tag{2.9}
-$$
+```
 
 A liquid-water lookup table is generated at each imposed pressure. Values of $h$ and $c_p$ from the package are converted from kJ-based units to SI. Temperature, enthalpy and transport properties are linked by piecewise-linear interpolation. Because $c_p(T,p)$ is variable, the model does not obtain temperature by dividing an enthalpy by a constant $c_p$: instead it **inverts the tabulated function $h(T,p)$** to obtain $T(h,p)$.
 
 The saturation conditions follow
 
-$$
+**Equation (2.10)**
+
+```math
 T_{\rm sat}(p)=T_{\rm IF97}(p,x=0),\qquad
 h_{fg}(p)=h_v(p,x=1)-h_l(p,x=0).
-\tag{2.10}
-$$
+```
 
 The surface tension expression [R2] is
 
-$$
+**Equation (2.11)**
+
+```math
 \sigma=0.2358\,\tau^{1.256}(1-0.625\tau),\qquad
 \tau=1-\frac{T_K}{647.096},
-\tag{2.11}
-$$
+```
 
 with $\sigma$ in N/m and absolute $T_K$ in kelvin. This is used in nucleate boiling and CHF diagnostics.
 
