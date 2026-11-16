@@ -39,7 +39,7 @@ T_{\rm ONB}-T_{\rm sat}(p)=0.556
 {p^{1.156}}\right]^{0.3538p^{0.0234}}.
 ```
 
-The empirical expression uses $p$ in **Pa** and $q''$ in **W/m²**. The code searches for $T_{\rm ONB}$ by **bisection**: it begins with a lower and upper wall-temperature bound of opposite residual signs, then halves that interval 35 times. For an initial 100 K bracket, the final bracket is narrower than $3\times10^{-9}$ K; this is only numerical root-localization precision, **not** physical accuracy of the ONB correlation. If no root is bracketed, a `ValueError` stops the calculation. A tolerance-based stopping criterion is a possible future numerical improvement.
+The empirical expression uses $p$ in **Pa** and $q''$ in **W/m²**. The code searches for $T_{\rm ONB}$ by **bisection**: it begins with a lower and upper wall-temperature bound of opposite residual signs, then halves that interval 35 times. For an initial 100 K bracket, the final bracket is narrower than $3\times10^{-9}$ K; this is only numerical root-localization precision, **not** physical accuracy of the ONB correlation. If no root is bracketed, a `ValueError` stops the calculation. The fixed count was adopted as a **numerical implementation choice**. A potential low-priority optimization is to compare different iteration counts or a tolerance-based stopping criterion, measuring both **execution time** and changes in predicted quantities (ONB temperature and activation times, wall temperatures, heat-transfer rates, integrated evaporation). Such a change is justified only if it preserves results within defined numerical tolerances while reducing runtime; see [OQ-08](../review/OPEN_QUESTIONS.md).
 
 ## 4.4 Rohsenow correlation for saturated nucleate pool boiling
 
@@ -95,7 +95,7 @@ The additional flux is **not** converted into a vapor mass-flow source. Switchin
 
 ## 4.6 Critical heat flux diagnostic
 
-The Zuber saturated pool-boiling CHF reference [R8] is used as a diagnostic:
+The **CHF reference ratio** is an indicator comparing the predicted maximum local tube-wall heat flux with the saturated-pool boiling value estimated by Zuber [R8]:
 
 **Equation (4.9)**
 
@@ -105,6 +105,6 @@ q''_{\rm CHF,Z}=0.131h_{fg}\sqrt{\rho_{v,s}}
 \chi_{\rm CHF}=\frac{\max_j q''_{o,j}}{q''_{\rm CHF,Z}}.
 ```
 
-**Physical meaning:** critical heat flux (CHF) is the maximum heat flux in a boiling curve before a deterioration of wall cooling can occur. The Zuber expression [R8] is for an idealized, saturated pool and is only a **reference scale** for these subcooled, confined-coil conditions. The diagnostic $\chi_{\rm CHF}$ compares our largest local predicted heat flux with this reference. Values at or above one produce a warning, but the code does not change regime or assert a verified safety limit.
+**Physical meaning:** critical heat flux (CHF) denotes the limiting heat flux associated with a deterioration of wall cooling in boiling. The Zuber expression [R8] was developed for idealized saturated pool boiling. The **CHF reference ratio** $\chi_{\rm CHF}$ is therefore an *indicator*, not a direct prediction of the critical heat flux for the HEATREM coil. A value of 0.5 means that the predicted maximum wall flux is half the Zuber reference value; it **does not** demonstrate a 50% safety margin. If the ratio reaches or exceeds one, the code issues a warning but does not change the heat-transfer regime.
 
 **Implementation:** correlations.py: natural_convection_flux, soglia_onb, bergles_rohsenow_superheat_K, rohsenow_saturated_heatflux, scambio_esterno, zuber_saturated_chf_W_m2. See [bibliography](09-references.md).
