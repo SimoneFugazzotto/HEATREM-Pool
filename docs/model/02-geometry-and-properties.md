@@ -83,7 +83,7 @@ The geometric tank height $H_{\rm tank}$ is used only to detect the modeled over
 
 ## 2.4 Water-property functions
 
-The Python package \`iapws\` evaluates liquid-water properties according to IAPWS-IF97 [R1]:
+The Python package `iapws` evaluates liquid-water properties according to IAPWS-IF97 [R1]:
 
 $$
 (h,\rho,c_p,\mu,k,\beta)=\mathcal P_{\rm IF97}(T,p),\qquad
@@ -111,4 +111,4 @@ $$
 
 with $\sigma$ in N/m and absolute $T_K$ in kelvin. This is used in nucleate boiling and CHF diagnostics.
 
-**Implementation:** \`solver.simula\`, \`piscina.prepara_piscina\`, \`piscina.geometria\`, \`correlations.Table\`, \`correlations.acqua\`, \`correlations.saturazione\`. See [R1–R2](09-references.md).
+**Implementation:** `solver.simula`, `piscina.prepara_piscina`, `piscina.geometria`, `correlations.Table`, `correlations.acqua`, `correlations.saturazione`. See [R1–R2](09-references.md).
