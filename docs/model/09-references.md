@@ -28,6 +28,8 @@ Every group below identifies the source of a constitutive model, numerical algor
 - **[R16]** H. J. H. Brouwers and A. K. Chesters, *The classical film model for heat and mass transfer in evaporating and condensing systems*, International Journal of Heat and Mass Transfer 35 (1992), 1–11. https://ris.utwente.nl/ws/files/6856619/Journal5New2.pdf
 - **[R17]** CIBSE, *Guide C*, 2007, Section 3.3.4.7, reference water-surface emissivity and radiative heat balance.
 
+- **[R20]** NASA Technical Reports Server, archival report 19700003627, Table 8, *Summary of coefficients and exponents for the Rohsenow equation*. Lists measured $C_{sf}$ values for different water–metal surface finishes, including stainless steel. https://ntrs.nasa.gov/api/citations/19700003627/downloads/19700003627.pdf
+
 ## Numerical methods
 
 - **[R18]** SciPy documentation, *scipy.integrate.LSODA* and *solve_ivp*: automatic stiffness detection, Adams and BDF methods, error tolerances and event handling. https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.LSODA.html
