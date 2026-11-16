@@ -37,6 +37,8 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[R18]** SciPy documentation, *scipy.integrate.LSODA* and *solve_ivp*: automatic stiffness detection, Adams and BDF methods, error tolerances and event handling. https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.LSODA.html
 - **[R19]** SciPy documentation, *scipy.optimize.root*, hybrid MINPACK method with scaled nonlinear residuals. https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root.html
+- **[R23]** A. C. Hindmarsh, *ODEPACK, A Systematized Collection of ODE Solvers*, IMACS Transactions on Scientific Computation 1 (1983), 55–64; the original solver family underlying SciPy LSODA, listed in the SciPy reference manual [R18].
+- **[R24]** L. Petzold, *Automatic selection of methods for solving stiff and nonstiff systems of ordinary differential equations*, SIAM Journal on Scientific and Statistical Computing 4(1) (1983), 136–148. https://doi.org/10.1137/0904010
 
 ## HEATREM-specific primary sources
 
