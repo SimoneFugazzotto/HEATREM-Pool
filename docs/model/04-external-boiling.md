@@ -72,15 +72,19 @@ $C_{sf}$ is an empirical **surface–fluid interaction coefficient** and $n_R$ i
 q''_{{\rm sat},NC}=h_o\max(T_{w,o}-T_{\rm sat},0),
 ```
 
-**Equation (4.7)**
+**Equation (4.7) — External heat flux**
+
+Below onset of nucleate boiling ($T_{w,o}<T_{\rm ONB}$), only natural convection applies:
 
 ```math
-q''_o=
-\begin{cases}
-q''_{\rm NC},& T_{w,o}<T_{\rm ONB},\\
-\sqrt{(q''_{\rm NC})^2+(q''_{\rm NB}-q''_{{\rm sat},NC})^2},
-& T_{w,o}\geq T_{\rm ONB}.
-\end{cases}
+q''_o=q''_{\rm NC}.
+```
+
+At and above onset ($T_{w,o}\geq T_{\rm ONB}$), the PRHR combination applies:
+
+```math
+q''_o=\sqrt{(q''_{\rm NC})^2+
+(q''_{\rm NB}-q''_{{\rm sat},NC})^2}.
 ```
 
 The subtraction $q''_{{\rm sat},NC}$ in (4.7) is **part of the published empirical PRHR formula**: it adjusts the nucleate term before the two contributions are combined in quadrature. It is **not** an independently computed saturated-convection solution, because (4.6) retains the same $h_o$ evaluated using the actual subcooled film temperature. This is a phenomenological closure, not a mechanistic partition that has been verified specifically for HEATREM. The diagnostic additional heat flux is
