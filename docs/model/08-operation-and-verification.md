@@ -27,7 +27,7 @@ The program reads input parameters from config.py. The table below describes the
 | IAPWS temperature table interval | approximately 0.5 °C |
 | LSODA relative tolerance | $3\times10^{-5}$ |
 
-The nominal lengths of the external pipes were assumed in the original reduced model. Geometry from engineering design documents should be explicitly transcribed and reconciled before replacing those inputs; the as-built installation does not yet exist.
+The **preliminary engineering geometry** in the project's technical attachment (Table 2 and Figure 4, secondary circuit) gives vertical segments H1 = 1.5 m and H2 = 5.5 m and horizontal segments S1 = 5 m, S2 = 2 m and S3 = 1 m. These are dimensions of *identified drawing segments*, not an explicit tabulation of the lengths assigned to each complete supply/return path. Summing H1 + H2 + S1 + S2 + S3 gives 15 m; which segments occur along each of the two flow paths must be established before assigning a design value to L_m or L_r. **The running Python configuration still uses L_m = 8.5 m and L_r = 6.5 m.** This discrepancy is documented for reconciliation, and no simulation parameters have been changed by this manual revision.
 
 ## 8.2 Input and execution
 
