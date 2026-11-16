@@ -41,4 +41,4 @@ Every group below identifies the source of a constitutive model, numerical algor
 - **[S2]** Verification reports in verifica/: STRATIFICAZIONE_ESITO.md, RIDUZIONE_STRATI_ESITO.md, SCAMBI_ATMOSFERICI_ESITO.md.
 - **[S3]** archivio/versione_precedente/INDAGINE_SCIENTIFICA_ONB.md, scientific analysis of ONB discontinuity, provenance and uncertainties.
 
-Repository: https://github.com/SimoneFugazzotto/HEATREM . Source-state baseline: acf1aae895549e23aa45940bdefc35a955491808.
+Repository: https://github.com/SimoneFugazzotto/HEATREM . Physics baseline reviewed: acf1aae895549e23aa45940bdefc35a955491808. The draft documentation branch subsequently updates the nominal supply/return geometry to 15 m/14 m; numerical verification has not yet been repeated for that geometry.
