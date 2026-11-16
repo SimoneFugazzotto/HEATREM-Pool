@@ -31,9 +31,22 @@ f_D=(0.79\ln Re-1.64)^{-2},\qquad
 Nu_t=\frac{(f_D/8)(Re-1000)Pr}{1+12.7\sqrt{f_D/8}(Pr^{2/3}-1)}.
 ```
 
-For $Re\le2300$, the code takes $Nu=3.66$ for a fully developed laminar circular tube under uniform wall temperature [R3]. For $2300<Re<4000$, the code interpolates [R4] between $3.66$ and the turbulent expression evaluated at $Re=4000$ using $\gamma=(Re-2300)/1700$. For $Re\ge4000$, $Nu=Nu_t(Re,Pr)$.
+For fully developed laminar flow with a constant-temperature wall, the model adopts $\mathrm{Nu}_{l}=3.66$ [R3]. In the laminar–turbulent transition interval, it uses the **linear interpolation of Gnielinski (2013)** [R4], with $\gamma=(\mathrm{Re}-2300)/1700$:
 
 **Equation (3.4)**
+
+```math
+\mathrm{Nu} =
+\begin{cases}
+3.66, & \mathrm{Re}\leq 2300,\\
+(1-\gamma)\,3.66+\gamma\,\mathrm{Nu}_{t}(4000,\mathrm{Pr}), & 2300<\mathrm{Re}<4000,\\
+\mathrm{Nu}_{t}(\mathrm{Re},\mathrm{Pr}), & \mathrm{Re}\geq4000.
+\end{cases}
+```
+
+The laminar value neglects thermal entrance effects; the interpolation uses a simplified laminar endpoint rather than the full developing-flow expression discussed by Gnielinski. The implemented heat rate leaving the liquid and entering the metal is
+
+**Equation (3.5)**
 
 ```math
 \dot Q_{i,j}=h_{i,j}\pi D_i\Delta x_j(T_{c,j}-T_{w,i,j}).
@@ -43,14 +56,14 @@ For $Re\le2300$, the code takes $Nu=3.66$ for a fully developed laminar circular
 
 The inner and outer wall nodes have equal half-wall heat capacities $C_{w,i,j}=C_{w,o,j}=M_{w,j}c_{p,w}/2$. Radial heat conduction crosses the full cylindrical resistance $R_{w,j}$ defined in Section 2.
 
-**Equation (3.5)**
+**Equation (3.6)**
 
 ```math
 \dot Q_{\mathrm{cond},j}=\frac{T_{w,i,j}-T_{w,o,j}}{R_{w,j}},\qquad
 \dot Q_{o,j}=q''_{o,j}\pi D_o\Delta x_j.
 ```
 
-**Equation (3.6)**
+**Equation (3.7)**
 
 ```math
 C_{w,i,j}\frac{dT_{w,i,j}}{dt}=\dot Q_{i,j}-\dot Q_{\mathrm{cond},j},\qquad
