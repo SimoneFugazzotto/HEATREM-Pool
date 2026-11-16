@@ -20,15 +20,18 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[R9]** J. Cadafalch, D. Carbonell, R. Consul, R. Ruiz, *Modelling of storage tanks with immersed heat exchangers*, Solar Energy 112 (2015), 154–162. https://doi.org/10.1016/j.solener.2014.11.032. Especially Section 2.4 on mixing inverted layers.
 - **[R10]** ASHRAE, *Handbook—Fundamentals*, 2025, Chapter 6, *Mass Transfer*, equations and empirical free-surface evaporation work of Shah. https://handbook.ashrae.org/handbooks/F25/SI/F25_Ch06/F25_Ch06_si.aspx
-- **[R11]** E. W. Lemmon and R. T. Jacobsen, *Viscosity and Thermal Conductivity Equations for Nitrogen, Oxygen, Argon, and Air*, International Journal of Thermophysics 25 (2004). https://www.nist.gov/publications/viscosity-and-thermal-conductivity-equations-nitrogen-oxygen-argon-and-air
-- **[R12]** C. R. Wilke, *A viscosity equation for gas mixtures*, Journal of Chemical Physics 18 (1950), 517–519.
-- **[R13]** Wassiljewa–Mason–Saxena conductivity mixing method; see IDAES, *Wassiljewa-Mason-Saxena Method*. https://idaes-pse.readthedocs.io/en/2.7.0/explanations/components/property_package/general/transport_properties/thermal_conductivity_wms.html
+- **[R11]** E. W. Lemmon and R. T. Jacobsen, *Viscosity and Thermal Conductivity Equations for Nitrogen, Oxygen, Argon, and Air*, *International Journal of Thermophysics* **25** (2004). Sources for dry-air pure-component transport properties. https://www.nist.gov/publications/viscosity-and-thermal-conductivity-equations-nitrogen-oxygen-argon-and-air
+- **[R12]** C. R. Wilke, *A Viscosity Equation for Gas Mixtures*, *Journal of Chemical Physics* **18** (1950), 517–519. Original **viscosity** mixing rule and factor. https://doi.org/10.1063/1.1747673
+- **[R13]** Wassiljewa–Mason–Saxena-type **thermal conductivity** mixing rule. IDAES documentation, *Wassiljewa-Mason-Saxena Method*: https://idaes-pse.readthedocs.io/en/2.7.0/explanations/components/property_package/general/transport_properties/thermal_conductivity_wms.html
 - **[R14]** Incropera et al., *Fundamentals of Heat and Mass Transfer*, horizontal surface natural convection and forced convection from isothermal flat plates.
 - **[R15]** ASTM C680-08, Eq. 28, mixed convection combination used as a documented adaptation to the free surface; *Handbook of Heat Transfer*, Eq. 4.153, for the alternative maximum rule.
 - **[R16]** H. J. H. Brouwers and A. K. Chesters, *The classical film model for heat and mass transfer in evaporating and condensing systems*, International Journal of Heat and Mass Transfer 35 (1992), 1–11. https://ris.utwente.nl/ws/files/6856619/Journal5New2.pdf
 - **[R17]** CIBSE, *Guide C*, 2007, Section 3.3.4.7, reference water-surface emissivity and radiative heat balance.
 
 - **[R20]** NASA Technical Reports Server, archival report 19700003627, Table 8, *Summary of coefficients and exponents for the Rohsenow equation*. Lists measured $C_{sf}$ values for different water–metal surface finishes, including stainless steel. https://ntrs.nasa.gov/api/citations/19700003627/downloads/19700003627.pdf
+
+- **[R21]** IAPWS R6-95(2018), *Revised Release on the IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientific Use*. Provides the underlying vapor property formulation, here evaluated at a prescribed dilute reference density. https://www.iapws.org/relguide/IAPWS-95.html
+- **[R22]** Idaho National Laboratory, MOOSE/Cardinal documentation, *IdealGasMixtureFluidProperties*, which explicitly distinguishes Wilke's viscosity rule from Mason–Saxena's thermal-conductivity rule with the same simplified interaction factor. https://mooseframework.inl.gov/cardinal/source/fluidproperties/IdealGasMixtureFluidProperties.html
 
 ## Numerical methods
 
