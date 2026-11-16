@@ -122,7 +122,7 @@ Nu_n=\begin{cases}
 \qquad h_n=\frac{k_fNu_n}{L_n}.
 ```
 
-The reference Rayleigh ranges for the three branches are respectively $10^4\!-\!10^7$, $10^7\!-\!10^{11}$ and $10^5\!-\!10^{10}$. Outside these ranges the current code emits a warning, while still computing the extrapolated result.
+The reference applicability intervals for the three natural-convection branches are, respectively, $10^4\leq Ra_n<10^7$, $10^7\leq Ra_n\leq10^{11}$ and $10^5\leq Ra_n\leq10^{10}$. **If a calculated Rayleigh number lies outside its branch's interval, the current model still evaluates the same correlation and reports a validity warning.** This is an **extrapolation**: the fitted relation is being used in conditions for which its published applicability is not established. The value of $h_n$ is not artificially held constant at a boundary. A reviewer-requested configurable *stop instead of warning* remains an unimplemented code change ([OQ-03](../review/OPEN_QUESTIONS.md)); the hard physical stops of Section 7.5 remain active.
 
 For forced flow over an isothermal plate [R14]:
 
@@ -148,22 +148,37 @@ h_0=\begin{cases}
 \end{cases}
 ```
 
-The exponent $3.5$ follows an ASTM C680 mixed-convection combination used here with independently defined $L_n$ and $L_f$ [R15]. This choice is documented as a model assumption.
+For the combined option, the exponent **3.5** is taken from the mixed-convection combination used in **ASTM C680** [R15]. **In HEATREM**, $h_n$ is calculated with $L_n=A_p/P_p$, whereas $h_f$ uses the wind-flow length $L_f$ (nominally the 4 m long side of the pool). The two coefficients, even though obtained from different characteristic lengths, are combined using that same exponent. The alternative *maximum* option selects the larger HTC directly. These are two available engineering modeling options for the free surface.
 
 ## 6.5 Evaporation-corrected sensible heat and radiation
 
-Define vapor mass flux $j_{\rm ev}=\dot m_{\rm ev}/A_p$ [kg/(m² s)]. The film-blowing parameter and Ackermann correction [R16] are
+Evaporating vapor moves away from the liquid surface and modifies the air-side temperature profile. The **Ackermann correction** [R16] accounts for this effect on sensible convection. First define the evaporation **mass flux** $j_{\rm ev}$ [kg/(m² s)] and the dimensionless **blowing parameter** $\phi$:
 
-**Equation (6.13)**
+**Equation (6.13a) — Mass flux and blowing parameter**
 
 ```math
-\phi=\frac{j_{\rm ev}c_{p,v,f}}{h_0},\quad
-F_A=\frac{\phi}{e^\phi-1},\quad F_A(0)=1,\quad
-h_{\rm eff}=h_0F_A,\quad
-\dot Q_{\rm conv}=A_ph_{\rm eff}(T_s-T_a).
+j_{\rm ev}=\frac{\dot m_{\rm ev}}{A_p},
+\qquad \phi=\frac{j_{\rm ev}c_{p,v,f}}{h_0}.
 ```
 
-$\phi$ and $F_A$ are dimensionless; $c_{p,v,f}$ is vapor heat capacity at the gas-film temperature. A stable numerical form evaluates $F_A$ near zero.
+Here $\dot m_{\rm ev}$ [kg/s] is the evaporation mass rate from (6.5), $A_p$ [m²] is the exposed area, $c_{p,v,f}$ [J/(kg K)] is the pure vapor heat capacity at the **gas-film temperature**, and $h_0$ [W/(m² K)] is the air-side HTC **before** evaporation correction, from (6.12).
+
+**Equation (6.13b) — Ackermann factor**
+
+```math
+F_A=\frac{\phi}{\exp(\phi)-1},\qquad F_A(0)=1.
+```
+
+$F_A$ is dimensionless. For evaporation $\phi\geq0$, it reduces the sensible HTC; $F_A\to1$ as evaporation vanishes. The implementation uses a numerically stable limiting expression when $\phi$ approaches zero.
+
+**Equation (6.13c) — Corrected sensible heat flux**
+
+```math
+h_{\rm eff}=h_0F_A,
+\qquad \dot Q_{\rm conv}=A_ph_{\rm eff}(T_s-T_a).
+```
+
+$h_{\rm eff}$ [W/(m² K)] is the corrected HTC, and $\dot Q_{\rm conv}$ [W] is the signed sensible convective power **leaving** the pool. Its sign reverses if ambient air is warmer than the water surface.
 
 The net radiative heat loss to an equivalent isothermal radiative surrounding [R17] is
 
