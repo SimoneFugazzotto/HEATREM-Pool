@@ -55,7 +55,7 @@ C_{w,i,j}=C_{w,o,j}=\frac{M_{w,j}c_{p,w}}{2},
 R_{w,j}=\frac{\ln(D_o/D_i)}{2\pi k_w\Delta x_j}.
 ```
 
-The selected material properties $(\rho_w,c_{p,w},k_w)$ are input assumptions. Radial mesh sensitivity has not yet been established by comparison with a four-node or fine-grid wall model; such a test would quantify transient temperature and ONB-timing differences.
+**Material identification still required.** The actual metal/alloy of the submerged tube has **not yet been determined**. Until it is identified, the program uses provisional wall properties ($\rho_w=7850\ \mathrm{kg/m^3}$, $c_{p,w}=500\ \mathrm{J/(kg\,K)}$, $k_w=16\ \mathrm{W/(m\,K)}$); these should **not** be presented as measured properties of a known tube material. Once the metal and grade are confirmed, the corresponding density, specific heat and thermal conductivity must be entered in `config.py`, and the thermal calculations repeated. This unresolved action is tracked as [OQ-01](../review/OPEN_QUESTIONS.md). Radial mesh sensitivity has also not yet been established by comparison with a finer radial model ([OQ-02](../review/OPEN_QUESTIONS.md)).
 
 ## 2.3 Water pool, displaced volume and level
 
