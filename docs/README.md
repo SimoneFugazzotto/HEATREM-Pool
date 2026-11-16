@@ -17,3 +17,5 @@ This documentation is tied to baseline commit [acf1aae](https://github.com/Simon
 9. [Bibliography](model/09-references.md)
 
 Reviewer annotations: [Acrobat review ledger](review/ACROBAT_2026-11-16.md).
+
+**Outstanding scientific questions:** [Open questions and required verification](review/OPEN_QUESTIONS.md).
