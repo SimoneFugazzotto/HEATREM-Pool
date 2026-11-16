@@ -33,15 +33,25 @@ Nu_t=\frac{(f_D/8)(Re-1000)Pr}{1+12.7\sqrt{f_D/8}(Pr^{2/3}-1)}.
 
 For fully developed laminar flow with a constant-temperature wall, the model adopts $\mathrm{Nu}_{l}=3.66$ [R3]. In the laminar–turbulent transition interval, it uses the **linear interpolation of Gnielinski (2013)** [R4], with $\gamma=(\mathrm{Re}-2300)/1700$:
 
-**Equation (3.4)**
+**Equation (3.4) — Laminar, transitional and turbulent regimes**
+
+For $\mathrm{Re}\leq2300$ (laminar):
 
 ```math
-\mathrm{Nu} =
-\begin{cases}
-3.66, & \mathrm{Re}\leq 2300,\\
-(1-\gamma)\,3.66+\gamma\,\mathrm{Nu}_{t}(4000,\mathrm{Pr}), & 2300<\mathrm{Re}<4000,\\
-\mathrm{Nu}_{t}(\mathrm{Re},\mathrm{Pr}), & \mathrm{Re}\geq4000.
-\end{cases}
+\mathrm{Nu}=3.66.
+```
+
+For $2300<\mathrm{Re}<4000$ (transition):
+
+```math
+\mathrm{Nu}=(1-\gamma)\,3.66+
+\gamma\,\mathrm{Nu}_{t}(4000,\mathrm{Pr}).
+```
+
+For $\mathrm{Re}\geq4000$ (turbulent):
+
+```math
+\mathrm{Nu}=\mathrm{Nu}_{t}(\mathrm{Re},\mathrm{Pr}).
 ```
 
 The laminar value neglects thermal entrance effects; the interpolation uses a simplified laminar endpoint rather than the full developing-flow expression discussed by Gnielinski. The implemented heat rate leaving the liquid and entering the metal is
