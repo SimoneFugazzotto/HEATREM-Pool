@@ -42,13 +42,22 @@ F_{i+1/2}^{n+1}=-\sum_{k=1}^{i}\frac{M_k^{n+1}-M_k^n}{\Delta t}.
 
 The sum counts all mass changes in volumes from the bottom through volume $i$. It is a **kinematic transfer relative to a possibly moving interface**, not a velocity or circulation predicted by a momentum equation. Energy carried by this mass transfer is calculated by an **upwind donor-cell rule**:
 
-**Equation (5.5)**
+**Equation (5.5) — Upwind energy transfer**
 
 ```math
-\Phi_{\rm adv,\,i+1/2}=F_{i+1/2}h_{\rm donor},\quad
-h_{\rm donor}=\begin{cases}
-h_i,&F_{i+1/2}\ge0,\\ h_{i+1},&F_{i+1/2}<0.
-\end{cases}
+\Phi_{\rm adv,\,i+1/2}=F_{i+1/2}h_{\rm donor}.
+```
+
+When $F_{i+1/2}\geq0$ (upward flow), use the lower volume:
+
+```math
+h_{\rm donor}=h_i.
+```
+
+When $F_{i+1/2}<0$ (downward flow), use the upper volume:
+
+```math
+h_{\rm donor}=h_{i+1}.
 ```
 
 Here $h_{\rm donor}$ [J/kg] means the enthalpy of the volume **from which the water crosses the interface**: the lower volume $i$ if $F\ge0$, or the upper volume $i+1$ if $F<0$. Vertical molecular conduction through the two water half-layers in series is
