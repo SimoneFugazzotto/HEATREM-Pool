@@ -82,4 +82,4 @@ C_{w,o,j}\frac{dT_{w,o,j}}{dt}=\dot Q_{\mathrm{cond},j}-\dot Q_{o,j}.
 
 The wall accumulates $\sum_j(\dot Q_{i,j}-\dot Q_{o,j})$. Radial wall-grid sensitivity to four or more nodes is a proposed test, not an established result. The external flux $q''_o$ is derived in Chapter 4.
 
-Implementation: solver.py, simula/scambi/sorgenti; correlations.py, gnielinski_2013_nusselt.
+Implementation: solver.py, simulate/heat_transfer/sources; correlations.py, gnielinski_2013_nusselt.

@@ -111,4 +111,4 @@ q''_{\rm CHF,Z}=0.131h_{fg}\sqrt{\rho_{v,s}}
 
 **Physical meaning:** critical heat flux (CHF) denotes the limiting heat flux associated with a deterioration of wall cooling in boiling. The Zuber expression [R8] was developed for idealized saturated pool boiling. The **CHF reference ratio** $\chi_{\rm CHF}$ is therefore an *indicator*, not a direct prediction of the critical heat flux for the HEATREM coil. A value of 0.5 means that the predicted maximum wall flux is half the Zuber reference value; it **does not** demonstrate a 50% safety margin. If the ratio reaches or exceeds one, the code issues a warning but does not change the heat-transfer regime.
 
-**Implementation:** correlations.py: natural_convection_flux, soglia_onb, bergles_rohsenow_superheat_K, rohsenow_saturated_heatflux, scambio_esterno, zuber_saturated_chf_W_m2. See [bibliography](09-references.md).
+**Implementation:** correlations.py: natural_convection_flux, onb_threshold, bergles_rohsenow_superheat_K, rohsenow_saturated_heatflux, external_heat_transfer, zuber_saturated_chf_W_m2. See [bibliography](09-references.md).

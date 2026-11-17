@@ -15,9 +15,9 @@ confronto_file.csv
 .env.*
 !.env.example
 
-# Copie di sicurezza locali prima degli aggiornamenti
+# Local safety copies made before updates
 archivio/prima_scambi_atmosferici_*/
 archivio/prima_stratificazione_*/
 
-# Copie locali dei documenti bibliografici: nel repository restano i riferimenti.
+# Local reference-document copies; the repository keeps citations only.
 verifica/stratificazione/fonti/

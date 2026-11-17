@@ -1,68 +1,67 @@
-"""Modifica i dati qui, poi esegui main.py. Unita SI salvo dove indicate.
+"""Edit inputs here, then run main.py. SI units unless indicated.
 
-Geometria nominale del circuito aggiornata da ricostruzione preliminare
-della documentazione tecnica di Bonifetto (mandata e ritorno).
-Portata e pressione sono imposte; potenza e geometria sono dati del modello
-equivalente, non una simulazione della circolazione naturale o del CHX reale.
-"""
+Nominal supply and return geometry follows the preliminary reconstruction
+of Bonifetto's technical documentation. Mass flow and pressure are imposed;
+power and geometry describe an equivalent model, not a solution of natural
+circulation or the actual CHX."""
 
-# Durata e casi da confrontare
-durata_ore = 8.0
-lunghezze_serpentina_m = (8.0, 10.0, 12.0)
-output_ogni_s = 120.0
+# Duration and coil lengths to compare
+duration_h = 8.0
+coil_lengths_m = (8.0, 10.0, 12.0)
+output_interval_s = 120.0
 
-# Circuito secondario
-potenza_riscaldatore_kw = 50.0
-pressione_secondario_bar_abs = 80.0
-portata_kg_s = 0.10
-temperatura_iniziale_secondario_C = 30.0
-massa_immagazzinata_rho_riferimento_C = 30.0
-lunghezza_mandata_m = 15.0         # stima preliminare dalla documentazione Bonifetto
-lunghezza_ritorno_m = 14.0         # stima preliminare dalla documentazione Bonifetto
-lunghezza_riscaldata_m = 1.0      # riscaldatore equivalente nella mandata
-diametro_interno_m = 0.0525
-diametro_esterno_m = 0.0603
+# Secondary circuit
+Q_H_kW = 50.0
+p_c_bar_abs = 80.0
+m_dot_kg_s = 0.10
+T_c0_C = 30.0
+T_ref_C = 30.0
+L_m_m = 15.0         # preliminary estimate from Bonifetto's documentation
+L_r_m = 14.0         # preliminary estimate from Bonifetto's documentation
+L_H_m = 1.0      # equivalent heater in the supply leg
+D_i_m = 0.0525
+D_o_m = 0.0603
 
-# Parete serpentina: due nodi termici per cella, nessuna conduzione assiale
-densita_parete_kg_m3 = 7850.0      # ipotesi materiale
-cp_parete_J_kgK = 500.0
-k_parete_W_mK = 16.0
+# Coil wall: two thermal nodes per cell, no axial conduction
+rho_w_kg_m3 = 7850.0      # provisional material properties
+cp_w_J_kgK = 500.0
+k_w_W_mK = 16.0
 
-# Piscina e ambiente. La parete parte alla temperatura iniziale della piscina.
-piscina_lato_m = 2.0
-piscina_lungo_m = 4.0
-piscina_altezza_m = 1.0
-piscina_livello_iniziale_m = 0.30
-piscina_t0_C = 20.0
-luce_fondo_m = 0.05
-modello_piscina = 'stratificata'  # 'stratificata' oppure 'uniforme' (riferimento 0D)
-n_strati_sotto_serpentina = 4   # quattro volumi nei 5 cm sotto i tubi
-n_strati_sopra_serpentina = 1   # piu uno strato dedicato all'intera circonferenza: 6 totali
-passo_stratificazione_s = 30.0   # bilanci impliciti, selettore ONB esplicito; provare meta passo
-aria_t_C = 20.0
-umidita_relativa = 0.50
-vento_a_03m_m_s = 0.0
-pressione_atm_Pa = 101325.0
+# Pool and surroundings. The wall starts at the initial pool temperature.
+b_m = 2.0
+l_m = 4.0
+H_tank_m = 1.0
+H0_m = 0.30
+T_p0_C = 20.0
+z_b_m = 0.05
+pool_model = 'stratified'  # 'stratified' or 'uniform' (0D reference)
+N_b = 4   # four volumes in the 5 cm clearance below the tubes
+N_u = 1   # plus one full-diameter tube-band layer: six volumes in total
+dt_strat_max_s = 30.0   # implicit balances, explicit ONB selector; check half the step
+T_a_C = 20.0
+relative_humidity = 0.50
+u_m_s = 0.0
+p_a_Pa = 101325.0
 
-# Superficie libera: Ts = temperatura dello strato superiore, senza riparo del bordo.
-# Il vento uniforme segue il lato lungo; cambiare questa lunghezza per altra direzione.
-lunghezza_superficie_vento_m = piscina_lungo_m
-modello_convezione_mista = 'combinata'  # 'combinata' oppure 'massimo'
-temperatura_radiativa_C = 20.0     # temperatura equivalente dell'ambiente visto dall'acqua
-emissivita_acqua = 0.96
+# Free surface: T_s is the top-layer temperature; no rim sheltering.
+# Uniform wind follows the long side; change L_f_m for another direction.
+L_f_m = l_m
+mixed_convection_model = 'combined'  # 'combined' or 'maximum'
+T_r_C = 20.0     # effective temperature of the radiative surroundings
+epsilon = 0.96
 
-# Fisica serpentina: convezione naturale + ONB Bergles-Rohsenow
-# e boiling sottoraffreddato PRHR/Rohsenow. Evaporazione superficiale Shah invariata.
-csf_rohsenow = 0.013               # ipotesi fluido/superficie da verificare
-rohsenow_n = 1.0
-margine_pool_sat_K = 1.0
+# Coil physics: natural convection, Bergles-Rohsenow ONB,
+# and PRHR/Rohsenow subcooled boiling. Shah surface evaporation is unchanged.
+C_sf = 0.013               # provisional fluid/surface coefficient to be assessed
+n_R = 1.0
+pool_saturation_margin_K = 1.0
 
-# Discretizzazione; tolleranze LSODA del riferimento uniforme
-n_celle_mandata = 12
-n_celle_serpentina = 40
-n_celle_ritorno = 12
-passo_tabella_proprieta_C = 0.5
+# Discretization; LSODA tolerances for the uniform reference
+N_m = 12
+N_s = 40
+N_r = 12
+property_table_step_C = 0.5
 rtol = 3e-5
-atol_entalpia_Jkg = 0.15
-atol_parete_K = 1e-4
-max_passo_s = 30.0
+atol_h_Jkg = 0.15
+atol_Tw_K = 1e-4
+dt_max_s = 30.0

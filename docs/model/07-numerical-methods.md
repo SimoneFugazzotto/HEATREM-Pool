@@ -4,7 +4,7 @@
 
 The circuit fluid, metal wall and pool are **not three sequential simulations**. Their temperatures and enthalpies influence one another within the *same* time step. The atmosphere is not a separate dynamic computational domain: its evaporation, convection and radiation rates are calculated from the current surface state and prescribed ambient conditions.
 
-**Initialization** (`solver.simula` in `solver.py`):
+**Initialization** (`solver.simulate` in `solver.py`):
 
 1. Read and validate the configured geometry, fluid states and numerical tolerances.
 2. Tabulate liquid-water properties with IAPWS and construct circuit, wall and pool control volumes.
@@ -113,7 +113,7 @@ This locates the time at which the **discretized model** reaches the boundary; i
 
 For uniform LSODA these four quantities are additional integrated ODE states. For the stratified model they are updated with fluxes from the **accepted implicit step**. They are not derived by integrating only the sparse CSV output samples.
 
-The program records the stopping status in the output field `evento`. Its value `DURATA_COMPLETATA` means the requested duration was reached; a different value identifies an earlier terminal event. Merely having a final row in a CSV does **not** imply that eight hours were completed.
+The program records the stopping status in the output field `event`. Its value `DURATION_COMPLETED` means the requested duration was reached; a different value identifies an earlier terminal event. Merely having a final row in a CSV does **not** imply that eight hours were completed.
 
 ## 7.7 Conservation audits
 
@@ -158,4 +158,4 @@ R_M=M_p+M_{\rm ev}-M_{p,0}.
 
 Small residuals $R_E$ and $R_M$ indicate consistency between the integrated solution and the conservation balances.
 
-**Code:** `solver.simula`, `solver.sorgenti`, `solver.bilanci`, `piscina.passo_implicito` and `piscina.integra_strati`. **Numerical references:** [R18], [R19], [R23], [R24]; verification reports [S2].
+**Code:** `solver.simulate`, `solver.sources`, `solver.balances`, `pool.implicit_step` and `pool.integrate_layers`. **Numerical references:** [R18], [R19], [R23], [R24]; verification reports [S2].

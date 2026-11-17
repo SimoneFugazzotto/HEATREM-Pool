@@ -171,13 +171,13 @@ The two alternative combinations implemented for sensible convection are
 
 **Equation (6.12) — Mixed-convection options**
 
-For the **combined** model (`combinata` in `config.py`):
+For the **combined** model (`combined` in `config.py`):
 
 ```math
 h_0=(h_n^{3.5}+h_f^{3.5})^{1/3.5}.
 ```
 
-For the **maximum** model (`massimo` in `config.py`):
+For the **maximum** model (`maximum` in `config.py`):
 
 ```math
 h_0=\max(h_n,h_f).
@@ -226,4 +226,4 @@ The net radiative heat loss to an equivalent isothermal radiative surrounding [R
 
 Both sensible and radiative powers are signed positive **out of the pool**; they can become negative when the surroundings heat the water.
 
-**Implementation:** correlations.py, evaporazione, proprieta_aria_umida, scambi_atmosfera, combina_convezione, fattore_ackermann. Bibliography: [R10–R17](09-references.md).
+**Implementation:** correlations.py, evaporation, moist_air_properties, atmospheric_heat_transfer, combine_convection, F_A. Bibliography: [R10–R17](09-references.md).

@@ -1,526 +1,523 @@
-"""Geometria, bilanci conservativi e integrazione del transitorio.
+"""Geometry, conservative balances and transient integration.
 
-Stato: entalpie del circuito, entalpie degli strati e massa piscina, massa ed energia
-evaporate, energie convettiva e radiativa, temperature delle due facce della parete.
-"""
+State: circuit and pool-layer enthalpies, pool mass, evaporated mass and energy,
+cumulative convective/radiative energies, and both wall-node temperatures."""
 import math
 from functools import lru_cache
 import numpy as np
 from scipy.integrate import solve_ivp
 import config
-from correlations import (Table, acqua, temperatura_saturazione, vapore,
-                          gnielinski_2013_nusselt, scambio_esterno, evaporazione,
-                          zuber_saturated_chf_W_m2, tabella_aria, scambi_atmosfera, soglia_onb)
-from piscina import prepara_piscina, geometria, integra_strati
+from correlations import (Table, liquid_water, saturation_temperature, vapor,
+                          gnielinski_2013_nusselt, external_heat_transfer, evaporation,
+                          zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer, onb_threshold)
+from pool import prepare_pool, geometry, integrate_layers
 
 
-def controlla_input(c, L):
-    """Controlli essenziali: nessuno switch per disattivare i limiti fisici."""
-    positive = [L, c.durata_ore, c.output_ogni_s, c.max_passo_s, c.rtol,
-                c.atol_entalpia_Jkg, c.atol_parete_K, c.passo_tabella_proprieta_C,
-                c.portata_kg_s, c.pressione_secondario_bar_abs, c.pressione_atm_Pa,
-                c.lunghezza_mandata_m, c.lunghezza_ritorno_m, c.lunghezza_riscaldata_m,
-                c.piscina_lato_m, c.piscina_lungo_m, c.piscina_altezza_m,
-                c.densita_parete_kg_m3, c.cp_parete_J_kgK, c.k_parete_W_mK,
-                c.lunghezza_superficie_vento_m]
+def validate_input(c, L):
+    """Essential input checks; physical limits cannot be disabled."""
+    positive = [L, c.duration_h, c.output_interval_s, c.dt_max_s, c.rtol,
+                c.atol_h_Jkg, c.atol_Tw_K, c.property_table_step_C,
+                c.m_dot_kg_s, c.p_c_bar_abs, c.p_a_Pa,
+                c.L_m_m, c.L_r_m, c.L_H_m,
+                c.b_m, c.l_m, c.H_tank_m,
+                c.rho_w_kg_m3, c.cp_w_J_kgK, c.k_w_W_mK,
+                c.L_f_m]
     if not all(math.isfinite(v) and v > 0 for v in positive):
-        raise ValueError('Geometria, proprieta e passi devono essere finiti e positivi')
-    if not 0 < c.diametro_interno_m < c.diametro_esterno_m:
-        raise ValueError('Diametri non validi')
-    if not c.luce_fondo_m+c.diametro_esterno_m < c.piscina_livello_iniziale_m <= c.piscina_altezza_m:
-        raise ValueError('Serpentina scoperta o livello oltre il bordo')
-    if c.lunghezza_riscaldata_m > c.lunghezza_mandata_m:
-        raise ValueError('Zona riscaldata oltre la mandata')
-    cells = [c.n_celle_mandata, c.n_celle_serpentina, c.n_celle_ritorno]
+        raise ValueError('Geometry, properties and steps must be finite and positive')
+    if not 0 < c.D_i_m < c.D_o_m:
+        raise ValueError('Invalid diameters')
+    if not c.z_b_m+c.D_o_m < c.H0_m <= c.H_tank_m:
+        raise ValueError('Uncovered coil or water level above the rim')
+    if c.L_H_m > c.L_m_m:
+        raise ValueError('Heated section extends beyond the supply leg')
+    cells = [c.N_m, c.N_s, c.N_r]
     if any(not isinstance(n, int) or n < 2 for n in cells):
-        raise ValueError('Servono almeno due celle intere per tratto')
-    if not 7.1 <= c.piscina_t0_C < 94.2 or not 0 < c.umidita_relativa < 1:
-        raise ValueError('Temperatura piscina o umidita fuori campo')
-    if c.potenza_riscaldatore_kw < 0 or c.vento_a_03m_m_s < 0 or c.luce_fondo_m < 0:
-        raise ValueError('Potenza, vento e luce fondo non possono essere negativi')
-    if not 0.001 <= c.csf_rohsenow <= 0.1 or not 0.7 <= c.rohsenow_n <= 2:
-        raise ValueError('Parametri Rohsenow non plausibili')
-    if c.margine_pool_sat_K < 0.6:
-        raise ValueError('Margine saturazione piscina minimo: 0.6 K')
-    if c.modello_convezione_mista not in ('combinata', 'massimo'):
-        raise ValueError('Convezione mista: scegliere combinata oppure massimo')
-    if not 0 <= c.emissivita_acqua <= 1:
-        raise ValueError('Emissivita acqua fuori intervallo [0, 1]')
-    if not math.isfinite(c.temperatura_radiativa_C) or c.temperatura_radiativa_C <= -273.15:
-        raise ValueError('Temperatura radiativa non ammissibile')
-    if not 0.01 <= c.aria_t_C <= 200 or not math.isfinite(c.vento_a_03m_m_s):
-        raise ValueError('Aria fuori campo proprieta o vento non finito')
-    if getattr(c, 'modello_piscina', 'uniforme') not in ('uniforme', 'stratificata'):
-        raise ValueError('Piscina: scegliere uniforme oppure stratificata')
-    if getattr(c, 'modello_piscina', 'uniforme') == 'stratificata':
-        for n in (c.n_strati_sotto_serpentina, c.n_strati_sopra_serpentina):
+        raise ValueError('Each circuit segment requires at least two integer cells')
+    if not 7.1 <= c.T_p0_C < 94.2 or not 0 < c.relative_humidity < 1:
+        raise ValueError('Pool temperature or relative humidity outside domain')
+    if c.Q_H_kW < 0 or c.u_m_s < 0 or c.z_b_m < 0:
+        raise ValueError('Power, wind speed and bottom clearance cannot be negative')
+    if not 0.001 <= c.C_sf <= 0.1 or not 0.7 <= c.n_R <= 2:
+        raise ValueError('Implausible Rohsenow parameters')
+    if c.pool_saturation_margin_K < 0.6:
+        raise ValueError('Minimum pool saturation margin: 0.6 K')
+    if c.mixed_convection_model not in ('combined', 'maximum'):
+        raise ValueError('Mixed convection: choose combined or maximum')
+    if not 0 <= c.epsilon <= 1:
+        raise ValueError('Water emissivity outside [0, 1]')
+    if not math.isfinite(c.T_r_C) or c.T_r_C <= -273.15:
+        raise ValueError('Invalid radiative temperature')
+    if not 0.01 <= c.T_a_C <= 200 or not math.isfinite(c.u_m_s):
+        raise ValueError('Air outside property domain or nonfinite wind speed')
+    if getattr(c, 'pool_model', 'uniform') not in ('uniform', 'stratified'):
+        raise ValueError('Pool: choose uniform or stratified')
+    if getattr(c, 'pool_model', 'uniform') == 'stratified':
+        for n in (c.N_b, c.N_u):
             if not isinstance(n, int) or isinstance(n, bool) or n < 1:
-                raise ValueError('Servono almeno uno strato sotto e uno sopra la serpentina')
-        if c.luce_fondo_m <= 0 or not math.isfinite(c.passo_stratificazione_s) or c.passo_stratificazione_s <= 0:
-            raise ValueError('Stratificazione: luce fondo e passo devono essere positivi')
+                raise ValueError('At least one layer is required below and above the coil')
+        if c.z_b_m <= 0 or not math.isfinite(c.dt_strat_max_s) or c.dt_strat_max_s <= 0:
+            raise ValueError('Stratification requires positive bottom clearance and time step')
 
 
-def simula(L, c=config):
-    """Simula una serpentina lunga L [m], usando i parametri del modulo c.
+def simulate(L, c=config):
+    """Simulate a coil of length L [m] using the parameters in c.
 
-    Il vettore stato contiene, nell'ordine:
-    - n_circuito entalpie specifiche del fluido nel circuito [J/kg];
-    - n_strati entalpie piscina [J/kg], massa totale piscina [kg];
-    - massa evaporata cumulata [kg], energia del vapore uscente [J];
-    - energia convettiva e radiativa uscenti cumulate [J];
-    - n_serpentina temperature della parete interna e n_serpentina della parete esterna [°C].
+    State-vector order:
+    - n_circuit circuit-fluid specific enthalpies [J/kg];
+    - n_layers pool enthalpies [J/kg], total pool mass [kg];
+    - cumulative evaporated mass [kg] and outgoing vapor energy [J];
+    - cumulative outgoing convective and radiative energies [J];
+    - N_s inner-wall and N_s outer-wall temperatures [C].
 
-    I vettori del circuito seguono mandata -> serpentina -> ritorno.
-    Le potenze di cella sono in W; i flussi alla parete sono in W/m².
-    """
-    controlla_input(c, L)
+    Circuit vectors follow supply -> coil -> return.
+    Cell powers are in W; wall heat fluxes are in W/m2."""
+    validate_input(c, L)
 
-    # 1. Proprieta e geometria. Stessa tabulazione IAPWS del modello precedente.
+    # 1. Properties and geometry. Preserve the original IAPWS tabulation.
 
-    # Converto la pressione interna da bar assoluti a Pa.
-    pressione_secondario = c.pressione_secondario_bar_abs*1e5
+    # Convert internal absolute pressure from bar to Pa.
+    p_c = c.p_c_bar_abs*1e5
 
-    # Tabulo le proprieta del secondario nel campo liquido ammesso.
-    tabella_secondario = Table.construct(
-        pressione_secondario, 0.05,
-        min(350, temperatura_saturazione(pressione_secondario)-0.36),
-        c.passo_tabella_proprieta_C,
+    # Tabulate circuit properties within the permitted liquid domain.
+    circuit_table = Table.construct(
+        p_c, 0.05,
+        min(350, saturation_temperature(p_c)-0.36),
+        c.property_table_step_C,
     )
 
-    # Tabulo separatamente le proprieta della piscina atmosferica.
-    tabella_piscina = Table.construct(
-        c.pressione_atm_Pa, 0.05,
-        temperatura_saturazione(c.pressione_atm_Pa)-0.1,
-        c.passo_tabella_proprieta_C,
+    # Tabulate atmospheric pool-water properties separately.
+    pool_table = Table.construct(
+        c.p_a_Pa, 0.05,
+        saturation_temperature(c.p_a_Pa)-0.1,
+        c.property_table_step_C,
     )
-    piscina = prepara_piscina(c, L, tabella_piscina)
-    n_strati = piscina['n']
+    pool = prepare_pool(c, L, pool_table)
+    n_layers = pool['n']
 
-    # Definisco il numero di celle nei tre tratti del circuito.
-    n_mandata, n_serpentina, n_ritorno = c.n_celle_mandata, c.n_celle_serpentina, c.n_celle_ritorno
-    n_circuito = n_mandata+n_serpentina+n_ritorno
+    # Cell counts for the three circuit segments.
+    N_m, N_s, N_r = c.N_m, c.N_s, c.N_r
+    n_circuit = N_m+N_s+N_r
 
-    # Entalpie degli strati, massa totale e quattro accumuli dopo il circuito.
-    indici_entalpie_piscina = slice(n_circuito, n_circuito+n_strati)
-    indice_massa_piscina = n_circuito+n_strati
-    indice_massa_evaporata = indice_massa_piscina+1
-    indice_energia_vapore = indice_massa_piscina+2
-    indice_energia_convezione = indice_massa_piscina+3
-    indice_energia_irraggiamento = indice_massa_piscina+4
-    indici_cumulati = slice(indice_massa_evaporata, indice_energia_irraggiamento+1)
+    # Pool enthalpies, total mass and four cumulative states follow the circuit.
+    pool_enthalpy_indices = slice(n_circuit, n_circuit+n_layers)
+    pool_mass_index = n_circuit+n_layers
+    evaporated_mass_index = pool_mass_index+1
+    vapor_energy_index = pool_mass_index+2
+    convection_energy_index = pool_mass_index+3
+    radiation_energy_index = pool_mass_index+4
+    cumulative_indices = slice(evaporated_mass_index, radiation_energy_index+1)
 
-    # Seleziono le celle del fluido che si trovano nella serpentina.
-    celle_serpentina = slice(n_mandata, n_mandata+n_serpentina)
+    # Select fluid cells located in the coil.
+    coil_cells = slice(N_m, N_m+N_s)
 
-    # Individuo le temperature dei due nodi di parete nel vettore di stato.
-    inizio_parete = indice_energia_irraggiamento+1
-    indici_parete_interna = slice(inizio_parete, inizio_parete+n_serpentina)
-    indici_parete_esterna = slice(inizio_parete+n_serpentina, inizio_parete+2*n_serpentina)
+    # Locate both wall-node temperature arrays in the state vector.
+    wall_start = radiation_energy_index+1
+    inner_wall_indices = slice(wall_start, wall_start+N_s)
+    outer_wall_indices = slice(wall_start+N_s, wall_start+2*N_s)
 
-    # Assegno la lunghezza di ogni cella nei tre tratti [m].
-    lunghezze_celle_m = np.concatenate((
-        np.full(n_mandata, c.lunghezza_mandata_m/n_mandata),
-        np.full(n_serpentina, L/n_serpentina),
-        np.full(n_ritorno, c.lunghezza_ritorno_m/n_ritorno),
+    # Assign each cell's axial length in the three segments [m].
+    cell_lengths_m = np.concatenate((
+        np.full(N_m, c.L_m_m/N_m),
+        np.full(N_s, L/N_s),
+        np.full(N_r, c.L_r_m/N_r),
     ))
 
-    # Calcolo la posizione dei centri delle celle lungo la serpentina [m].
-    posizioni_serpentina_m = (np.arange(n_serpentina)+0.5)*L/n_serpentina
+    # Axial positions of coil-cell centers [m].
+    coil_positions_m = (np.arange(N_s)+0.5)*L/N_s
 
-    # Uso la densita di riferimento per fissare la massa in ciascuna cella.
-    rho_ref = acqua(c.massa_immagazzinata_rho_riferimento_C, pressione_secondario).rho
-    masse = np.pi*c.diametro_interno_m**2/4*lunghezze_celle_m*rho_ref
+    # Use reference density to fix the stored mass in each circuit cell.
+    rho_ref = liquid_water(c.T_ref_C, p_c).rho
+    masses = np.pi*c.D_i_m**2/4*cell_lengths_m*rho_ref
 
-    # Calcolo la superficie libera della piscina [m²].
-    area = c.piscina_lato_m*c.piscina_lungo_m
+    # Pool free-surface area [m2].
+    area = c.b_m*c.l_m
 
-    # Calcolo il volume immerso del tubo, che sottrae spazio all'acqua [m³].
-    volume_tubo = math.pi*c.diametro_esterno_m**2/4*L
+    # Submerged tube displacement, excluded from the water volume [m3].
+    tube_volume = math.pi*c.D_o_m**2/4*L
 
-    # Ricavo la massa iniziale d'acqua dal volume disponibile e dalla densita [kg].
-    massa_piscina_iniziale = (
-        float(tabella_piscina.at_t(c.piscina_t0_C)['rho'])
-        * (area*c.piscina_livello_iniziale_m-volume_tubo)
+    # Initial water mass from available volume and density [kg].
+    M_p0 = (
+        float(pool_table.at_t(c.T_p0_C)['rho'])
+        * (area*c.H0_m-tube_volume)
     )
-    if massa_piscina_iniziale <= 0:
-        raise ValueError('Volume iniziale acqua non positivo')
+    if M_p0 <= 0:
+        raise ValueError('Nonpositive initial water volume')
 
-    # Ricavo la pressione parziale del vapore nell'aria dall'umidita relativa [Pa].
-    p_aria_vapore = c.umidita_relativa*vapore(c.aria_t_C)[1]
+    # Ambient vapor partial pressure from relative humidity [Pa].
+    p_v_a = c.relative_humidity*vapor(c.T_a_C)[1]
 
-    # Verifico che la condizione iniziale rientri nel modello di evaporazione.
-    evaporazione(c.piscina_t0_C, c, area, p_aria_vapore)
-    proprieta_atmosfera = tabella_aria(c, p_aria_vapore)
+    # Check the initial condition against the evaporation model.
+    evaporation(c.T_p0_C, c, area, p_v_a)
+    air_properties = air_property_table(c, p_v_a)
 
-    # Calcolo la resistenza radiale della parete per unita di lunghezza [m K/W].
-    R_parete = math.log(c.diametro_esterno_m/c.diametro_interno_m)/(2*math.pi*c.k_parete_W_mK)
+    # Wall radial resistance per unit length [m K/W].
+    R_w = math.log(c.D_o_m/c.D_i_m)/(2*math.pi*c.k_w_W_mK)
 
-    # Calcolo la massa metallica di ogni cella della serpentina [kg].
-    massa_parete = (
-        c.densita_parete_kg_m3*math.pi/4
-        * (c.diametro_esterno_m**2-c.diametro_interno_m**2)
-        * lunghezze_celle_m[celle_serpentina]
+    # Metal mass in each coil cell [kg].
+    M_w = (
+        c.rho_w_kg_m3*math.pi/4
+        * (c.D_o_m**2-c.D_i_m**2)
+        * cell_lengths_m[coil_cells]
     )
 
-    # Assegno meta della capacita termica a ciascun nodo di parete [J/K].
-    capacita_nodo_parete = 0.5*massa_parete*c.cp_parete_J_kgK
+    # Assign half the wall heat capacity to each radial node [J/K].
+    C_w_node = 0.5*M_w*c.cp_w_J_kgK
 
-    # Individuo i bordi delle celle di mandata per distribuire il riscaldatore.
-    fine_celle = np.cumsum(lunghezze_celle_m[:n_mandata])
-    inizio_celle = np.concatenate(([0], fine_celle[:-1]))
+    # Supply-cell faces used to distribute heater power.
+    cell_ends = np.cumsum(cell_lengths_m[:N_m])
+    cell_starts = np.concatenate(([0], cell_ends[:-1]))
 
-    # Calcolo quanta lunghezza riscaldata ricade in ogni cella [m].
-    pesi = np.maximum(0, np.minimum(fine_celle, c.lunghezza_riscaldata_m)-inizio_celle)
+    # Heated overlap within each cell [m].
+    weights = np.maximum(0, np.minimum(cell_ends, c.L_H_m)-cell_starts)
 
-    # Distribuisco la potenza totale sulle sole celle riscaldate [W].
-    Q_risc = np.zeros(n_circuito)
-    Q_risc[:n_mandata] = c.potenza_riscaldatore_kw*1000*(pesi/pesi.sum())
+    # Distribute total heater power over the heated cells only [W].
+    Q_H = np.zeros(n_circuit)
+    Q_H[:N_m] = c.Q_H_kW*1000*(weights/weights.sum())
 
-    def acqua_piscina(stato, provvisorio=False):
-        return geometria(stato[indici_entalpie_piscina], stato[indice_massa_piscina],
-                         piscina, provvisorio)
+    def pool_water(y, trial=False):
+        return geometry(y[pool_enthalpy_indices], y[pool_mass_index],
+                         pool, trial)
 
     @lru_cache(maxsize=2000)
-    def onb_piscina(T, pressione):
-        # La soglia non dipende dalla temperatura della parete. Riutilizzo solo
-        # risultati agli stessi identici input, senza arrotondare le proprieta.
-        return soglia_onb(T, pressione, c.diametro_esterno_m, tabella_piscina)
+    def pool_onb(T, pressure):
+        # The ONB threshold does not depend on wall temperature. Reuse only results
+        # at exactly identical inputs, without rounding properties.
+        return onb_threshold(T, pressure, c.D_o_m, pool_table)
 
-    # 2. Scambi: Q fluido, conduzione e Q piscina restano distinti nel transitorio.
-    def scambi(stato, provvisorio=False, regime_assegnato=None, onb_assegnata=None):
-        """Tre potenze per cella: fluido -> parete interna -> esterna -> piscina.
+    # 2. Keep fluid-to-wall, radial conduction and wall-to-pool powers distinct.
+    def heat_transfer(y, trial=False, assigned_onb_branch=None, assigned_onb_threshold=None):
+        """Three cell powers: fluid -> inner wall -> outer wall -> pool.
 
-        provvisorio=True ammette solo le valutazioni di prova degli integratori
-        necessarie a localizzare gli arresti; gli output usano False.
-        """
-        # Converto le entalpie del fluido in temperature per tutte le celle [°C].
-        T_fluido = tabella_secondario.at_h(stato[:n_circuito], solver_trial=provvisorio)
+        trial=True permits only provisional integrator evaluations needed
+        to locate terminal events; output uses False."""
+        # Convert circuit-fluid enthalpies into temperatures [C].
+        T_c = circuit_table.at_h(y[:n_circuit], solver_trial=trial)
 
-        # La serpentina scambia con la fascia che contiene tutta la circonferenza.
-        acqua_attuale = acqua_piscina(stato, provvisorio)
-        T_piscina = float(acqua_attuale['T'][piscina['indice_tubo']])
+        # The coil exchanges heat with the layer containing its full circumference.
+        current_water = pool_water(y, trial)
+        T_b = float(current_water['T'][pool['tube_index']])
 
-        # Leggo viscosita, conducibilita e calore specifico dentro la serpentina.
-        proprieta_fluido = tabella_secondario.at_t(T_fluido[celle_serpentina])
+        # Read viscosity, conductivity and specific heat inside the coil.
+        fluid_properties = circuit_table.at_t(T_c[coil_cells])
 
-        # Calcolo Reynolds dalla portata e dalla viscosita del fluido.
-        re = 4*c.portata_kg_s / (
-            np.pi*c.diametro_interno_m*proprieta_fluido['mu']
+        # Reynolds number from mass flow and fluid viscosity.
+        re = 4*c.m_dot_kg_s / (
+            np.pi*c.D_i_m*fluid_properties['mu']
         )
 
-        # Calcolo Prandtl dalle proprieta del fluido.
-        pr = proprieta_fluido['cp']*proprieta_fluido['mu']/proprieta_fluido['k']
+        # Prandtl number from fluid properties.
+        pr = fluid_properties['cp']*fluid_properties['mu']/fluid_properties['k']
 
-        # Ricavo h interno da Nusselt (Gnielinski e limite laminare) [W/(m² K)].
-        h_interno = (
+        # Internal HTC from Nusselt (Gnielinski and laminar limit) [W/(m2 K)].
+        h_i = (
             gnielinski_2013_nusselt(re, pr, 3.66)
-            * proprieta_fluido['k'] / c.diametro_interno_m
+            * fluid_properties['k'] / c.D_i_m
         )
 
-        # Il battente sopra il cielo tiene conto delle densita dei diversi strati.
-        pressione_esterna = acqua_attuale['pressione_tubo']
+        # Head above the tube top accounts for individual layer densities.
+        p_ext = current_water['p_ext']
 
-        # Calcolo flusso esterno [W/m²], incremento boiling e soglia ONB.
-        flusso_esterno, extra, regime, onb, ra, sat = scambio_esterno(
-            stato[indici_parete_esterna], T_piscina,
-            pressione_esterna, c, tabella_piscina,
-            onset=(onb_piscina(T_piscina, pressione_esterna)
-                   if onb_assegnata is None else onb_assegnata),
-            regime_assegnato=regime_assegnato,
+        # External heat flux [W/m2], boiling increment and ONB threshold.
+        q_o, extra, onb_active, onb, ra, sat = external_heat_transfer(
+            y[outer_wall_indices], T_b,
+            p_ext, c, pool_table,
+            onset=(pool_onb(T_b, p_ext)
+                   if assigned_onb_threshold is None else assigned_onb_threshold),
+            assigned_onb_branch=assigned_onb_branch,
         )
 
-        # Calcolo la potenza dal fluido alla parete interna, per ogni cella [W].
-        Q_fluido_parete = (
-            h_interno*math.pi*c.diametro_interno_m
-            * (T_fluido[celle_serpentina] - stato[indici_parete_interna])
-            * lunghezze_celle_m[celle_serpentina]
+        # Cell heat rate from circuit fluid to inner wall [W].
+        Q_i = (
+            h_i*math.pi*c.D_i_m
+            * (T_c[coil_cells] - y[inner_wall_indices])
+            * cell_lengths_m[coil_cells]
         )
 
-        # Calcolo la potenza condotta dal nodo interno al nodo esterno [W].
-        Q_condotta = (
-            (stato[indici_parete_interna] - stato[indici_parete_esterna])
-            / R_parete * lunghezze_celle_m[celle_serpentina]
+        # Cell radial conduction from inner to outer wall [W].
+        Q_cond = (
+            (y[inner_wall_indices] - y[outer_wall_indices])
+            / R_w * cell_lengths_m[coil_cells]
         )
 
-        # Moltiplico il flusso esterno per la superficie: potenza alla piscina [W].
-        Q_parete_piscina = (
-            flusso_esterno*math.pi*c.diametro_esterno_m
-            * lunghezze_celle_m[celle_serpentina]
+        # Multiply external flux by cell surface area: power into the pool [W].
+        Q_o = (
+            q_o*math.pi*c.D_o_m
+            * cell_lengths_m[coil_cells]
         )
         return dict(
-            T_pool=T_piscina,
-            T_superficie=float(acqua_attuale['T'][-1]), acqua=acqua_attuale,
-            Q_fluido=Q_fluido_parete,
-            Q_conduzione=Q_condotta,
-            Q_piscina=Q_parete_piscina,
-            extra=extra, regime=regime, T_ONB=onb, Ra=ra, sat=sat, Re=re,
+            T_b=T_b,
+            T_s=float(current_water['T'][-1]), liquid_water=current_water,
+            Q_i=Q_i,
+            Q_cond=Q_cond,
+            Q_p=Q_o,
+            extra=extra, onb_active=onb_active, T_ONB=onb, Ra=ra, sat=sat, Re=re,
         )
 
-    # 3. Bilanci di energia e massa.
-    def sorgenti(stato, regime_assegnato=None, onb_assegnata=None):
-        """Potenze condivise dai due integratori, senza duplicare le correlazioni."""
-        # Valuto gli scambi alle temperature dello stato corrente.
-        scambi_attuali = scambi(stato, provvisorio=True, regime_assegnato=regime_assegnato,
-                               onb_assegnata=onb_assegnata)
+    # 3. Energy and mass balances.
+    def sources(y, assigned_onb_branch=None, assigned_onb_threshold=None):
+        """Source powers shared by both integrators, without duplicating correlations."""
+        # Evaluate heat transfer at the current trial-state temperatures.
+        current_heat_transfer = heat_transfer(y, trial=True, assigned_onb_branch=assigned_onb_branch,
+                               assigned_onb_threshold=assigned_onb_threshold)
 
-        # Il fluido cede calore solo nelle celle della serpentina.
-        Q_fluido = np.zeros(n_circuito)
-        Q_fluido[celle_serpentina] = scambi_attuali['Q_fluido']
+        # Fluid releases heat only in the coil cells.
+        Q_i = np.zeros(n_circuit)
+        Q_i[coil_cells] = current_heat_transfer['Q_i']
 
-        # Bilancio fluido: trasporto dalla cella a monte + riscaldatore - calore ceduto.
-        # np.roll collega anche l'ultima cella del ritorno alla prima di mandata.
-        potenza_circuito = (
-            c.portata_kg_s*(np.roll(stato[:n_circuito], 1)-stato[:n_circuito])
-            + Q_risc - Q_fluido
+        # Fluid balance: upstream enthalpy transport + heater - wall heat transfer.
+        # np.roll also connects the last return cell to the first supply cell.
+        circuit_power = (
+            c.m_dot_kg_s*(np.roll(y[:n_circuit], 1)-y[:n_circuit])
+            + Q_H - Q_i
         )
 
-        # Shah fornisce massa uscente [kg/s], potenza entalpica [W] ed entalpia vapore [J/kg].
-        portata_evaporata, potenza_vapore_uscente, entalpia_vapore = evaporazione(
-            scambi_attuali['T_superficie'], c, area, p_aria_vapore, solver_trial=True
+        # Shah gives outgoing mass [kg/s], enthalpy power [W] and vapor enthalpy [J/kg].
+        m_dot_ev, Q_v, h_v = evaporation(
+            current_heat_transfer['T_s'], c, area, p_v_a, solver_trial=True
         )
-        atmosfera = scambi_atmosfera(scambi_attuali['T_superficie'], c, area, p_aria_vapore,
-                                    portata_evaporata, proprieta_atmosfera, solver_trial=True)
-        # d(M*h)/dt = Q_piscina - Q_conv - Q_rad - portata_evaporata*entalpia_vapore.
-        # dM/dt = -portata_evaporata: il termine h*dM/dt va separato da M*dh/dt.
+        atmosphere = atmospheric_heat_transfer(current_heat_transfer['T_s'], c, area, p_v_a,
+                                    m_dot_ev, air_properties, solver_trial=True)
+        # d(M*h)/dt = Q_p - Q_conv - Q_rad - m_dot_ev*h_v.
+        # dM/dt = -m_dot_ev: separate h*dM/dt from M*dh/dt.
 
-        # Bilanci di M*h: tubo nella sua fascia, perdite e vapore nella superficie.
-        potenza_piscina = np.zeros(n_strati)
-        potenza_piscina[piscina['indice_tubo']] += float(sum(scambi_attuali['Q_piscina']))
-        potenza_piscina[-1] -= (atmosfera['Q_convezione']+atmosfera['Q_irraggiamento']
-                               + potenza_vapore_uscente)
+        # M*h balances: tube heating in its band; atmospheric losses at the surface.
+        pool_power = np.zeros(n_layers)
+        pool_power[pool['tube_index']] += float(sum(current_heat_transfer['Q_p']))
+        pool_power[-1] -= (atmosphere['Q_conv']+atmosphere['Q_rad']
+                               + Q_v)
 
-        # Il nodo interno accumula la differenza tra potenza ricevuta e condotta.
-        potenza_parete_interna = (
-            scambi_attuali['Q_fluido'] - scambi_attuali['Q_conduzione']
+        # The inner wall accumulates received power minus radial conduction.
+        inner_wall_power = (
+            current_heat_transfer['Q_i'] - current_heat_transfer['Q_cond']
         )
 
-        # Il nodo esterno accumula la differenza tra potenza condotta e ceduta.
-        potenza_parete_esterna = (
-            scambi_attuali['Q_conduzione'] - scambi_attuali['Q_piscina']
+        # The outer wall accumulates radial conduction minus heat released to the pool.
+        outer_wall_power = (
+            current_heat_transfer['Q_cond'] - current_heat_transfer['Q_p']
         )
-        return dict(circuito=potenza_circuito, piscina=potenza_piscina,
-                    pareti=np.concatenate((potenza_parete_interna, potenza_parete_esterna)),
-                    portata_evaporata=portata_evaporata,
-                    cumulati=np.array([portata_evaporata, potenza_vapore_uscente,
-                                       atmosfera['Q_convezione'], atmosfera['Q_irraggiamento']]))
+        return dict(circuit=circuit_power, pool=pool_power,
+                    walls=np.concatenate((inner_wall_power, outer_wall_power)),
+                    m_dot_ev=m_dot_ev,
+                    cumulative=np.array([m_dot_ev, Q_v,
+                                       atmosphere['Q_conv'], atmosphere['Q_rad']]))
 
-    def sorgenti_del_passo(precedente):
-        # Solo il selettore discontinuo ONB e esplicito. Temperature, flussi,
-        # geometria e mixing vengono risolti al nuovo stato, nello stesso passo.
-        # Evito un'equazione implicita senza radice nel salto fra i due rami.
-        precedente_scambi = scambi(precedente, provvisorio=True)
-        return lambda stato: sorgenti(stato, regime_assegnato=precedente_scambi['regime'],
-                                      onb_assegnata=precedente_scambi['T_ONB'])
+    def step_sources(previous):
+        # Only the discontinuous ONB selector is explicit. Solve temperatures, fluxes,
+        # geometry and mixing at the new state within the same implicit step.
+        # Avoid an implicit equation with no root across the heat-flux branch jump.
+        previous_heat_transfer = heat_transfer(previous, trial=True)
+        return lambda y: sources(y, assigned_onb_branch=previous_heat_transfer['onb_active'],
+                                      assigned_onb_threshold=previous_heat_transfer['T_ONB'])
 
-    sorgenti.prepara_passo = sorgenti_del_passo
+    sources.prepare_step = step_sources
 
-    def bilanci(t, stato):
-        """Modello uniforme precedente, integrato con LSODA."""
-        q = sorgenti(stato)
-        dh = (q['piscina'][0]+q['portata_evaporata']*stato[indici_entalpie_piscina][0])/stato[indice_massa_piscina]
+    def balances(t, y):
+        """Original uniform-pool model integrated with LSODA."""
+        q = sources(y)
+        dh = (q['pool'][0]+q['m_dot_ev']*y[pool_enthalpy_indices][0])/y[pool_mass_index]
         return np.concatenate((
-            q['circuito']/masse, [dh, -q['portata_evaporata']], q['cumulati'],
-            q['pareti']/np.tile(capacita_nodo_parete, 2),
+            q['circuit']/masses, [dh, -q['m_dot_ev']], q['cumulative'],
+            q['walls']/np.tile(C_w_node, 2),
         ))
 
-    # 4. Arresti ai limiti del modello: sempre attivi, senza opzioni nascoste.
+    # 4. Model-limit events remain active without hidden switches.
 
-    # Arresto quando uno strato della piscina si avvicina a saturazione.
-    def limite_saturazione(t, stato):
+    # Stop when any pool layer approaches saturation.
+    def saturation_limit(t, y):
         return (
-            temperatura_saturazione(c.pressione_atm_Pa) - c.margine_pool_sat_K
-            - float(np.max(acqua_piscina(stato, True)['T']))
+            saturation_temperature(c.p_a_Pa) - c.pool_saturation_margin_K
+            - float(np.max(pool_water(y, True)['T']))
         )
 
 
-    # Arresto quando una cella interna raggiunge il limite della tabella liquida.
-    def limite_interno(t, stato):
-        return float(tabella_secondario.h[-1])-max(stato[:n_circuito])
+    # Stop when a circuit cell reaches the liquid-property table ceiling.
+    def internal_limit(t, y):
+        return float(circuit_table.h[-1])-max(y[:n_circuit])
 
 
-    # Arresto a 94,2 °C: oltre questo valore Shah non viene estrapolato.
-    def limite_shah(t, stato):
-        return tabella_piscina.h_from_t(94.2)-stato[indici_entalpie_piscina][-1]
+    # Stop at 94.2 C; do not extrapolate Shah beyond this temperature.
+    def shah_limit(t, y):
+        return pool_table.h_from_t(94.2)-y[pool_enthalpy_indices][-1]
 
 
-    # Con vento o aria fredda la piscina puo raffreddarsi fino al limite inferiore.
-    def limite_shah_inferiore(t, stato):
-        return float(np.min(stato[indici_entalpie_piscina]))-tabella_piscina.h_from_t(7.1)
+    # Wind or cold air can cool the pool to the lower temperature boundary.
+    def shah_lower_limit(t, y):
+        return float(np.min(y[pool_enthalpy_indices]))-pool_table.h_from_t(7.1)
 
 
-    # Arresto prima di richiedere un modello di condensazione superficiale.
-    def limite_condensa(t, stato):
-        T = float(acqua_piscina(stato, True)['T'][-1])
-        return vapore(T)[1]-p_aria_vapore
+    # Stop before a surface-condensation model would be required.
+    def condensation_limit(t, y):
+        T = float(pool_water(y, True)['T'][-1])
+        return vapor(T)[1]-p_v_a
 
 
-    # Arresto se il livello raggiunge il bordo: lo sfioro non e modellato.
-    def bordo(t, stato):
-        return c.piscina_altezza_m-acqua_piscina(stato, True)['livello']
+    # Stop at the rim; overflow is not modeled.
+    def rim(t, y):
+        return c.H_tank_m-pool_water(y, True)['H']
 
 
-    # Arresto quando la superficie libera raggiunge il cielo del tubo.
-    def scopertura(t, stato):
-        return acqua_piscina(stato, True)['livello']-(c.luce_fondo_m+c.diametro_esterno_m)
+    # Stop when the free surface reaches the tube top.
+    def tube_uncovering(t, y):
+        return pool_water(y, True)['H']-(c.z_b_m+c.D_o_m)
 
-    eventi = [limite_saturazione, limite_interno, limite_shah, bordo, scopertura,
-              limite_shah_inferiore, limite_condensa]
-    nomi = ['PISCINA_VERSO_BOILING_SATURO: NON_IMPLEMENTATO',
-            'FLUIDO_INTERNO_PROSSIMO_SATURAZIONE', 'SHAH_94_2_C: LIMITE VALIDITA',
-            'BORDO_PISCINA: SFIORO NON_MODELLATO', 'SCOPERTURA_TUBO',
-            'SHAH_7_1_C: LIMITE VALIDITA', 'CONDENSA_SUPERFICIALE: NON_MODELLATA']
+    events = [saturation_limit, internal_limit, shah_limit, rim, tube_uncovering,
+              shah_lower_limit, condensation_limit]
+    names = ['POOL_APPROACHING_SATURATED_BOILING: NOT_IMPLEMENTED',
+            'INTERNAL_FLUID_APPROACHING_SATURATION', 'SHAH_94_2_C: VALIDITY_LIMIT',
+            'POOL_RIM: OVERFLOW_NOT_MODELED', 'TUBE_UNCOVERED',
+            'SHAH_7_1_C: VALIDITY_LIMIT', 'SURFACE_CONDENSATION: NOT_MODELED']
 
-    # Ogni evento ferma il calcolo quando il margine scende attraverso zero.
-    for evento in eventi:
-        evento.terminal = True
-        evento.direction = -1
+    # Every event stops integration when its margin crosses zero downwards.
+    for event in events:
+        event.terminal = True
+        event.direction = -1
 
-    # 5. Stato iniziale e integrazione: LSODA uniforme, Eulero implicito a strati.
+    # 5. Initial state and integration: uniform LSODA or stratified backward Euler.
 
-    # Converto le temperature iniziali in entalpie e inizializzo gli accumuli a zero.
-    h_pool0 = tabella_piscina.h_from_t(c.piscina_t0_C)
-    stato_iniziale = np.concatenate((np.full(n_circuito, tabella_secondario.h_from_t(c.temperatura_iniziale_secondario_C)),
-                          np.full(n_strati, h_pool0),
-                          [massa_piscina_iniziale, 0.0, 0.0, 0.0, 0.0], np.full(2*n_serpentina, c.piscina_t0_C)))
+    # Convert initial temperatures to enthalpies and zero cumulative quantities.
+    h_pool0 = pool_table.h_from_t(c.T_p0_C)
+    y0 = np.concatenate((np.full(n_circuit, circuit_table.h_from_t(c.T_c0_C)),
+                          np.full(n_layers, h_pool0),
+                          [M_p0, 0.0, 0.0, 0.0, 0.0], np.full(2*N_s, c.T_p0_C)))
 
-    # Assegno tolleranze assolute distinte a entalpie, masse, energia e temperature.
-    atol = np.concatenate((np.full(n_circuito+n_strati, c.atol_entalpia_Jkg), [1e-4, 1e-7, 1e-1, 1e-1, 1e-1],
-                            np.full(2*n_serpentina, c.atol_parete_K)))
+    # Separate absolute tolerances for enthalpies, mass, energy and temperatures.
+    atol = np.concatenate((np.full(n_circuit+n_layers, c.atol_h_Jkg), [1e-4, 1e-7, 1e-1, 1e-1, 1e-1],
+                            np.full(2*N_s, c.atol_Tw_K)))
 
-    # Converto la durata richiesta da ore a secondi.
-    fine = c.durata_ore*3600
+    # Convert the requested duration from hours to seconds.
+    end = c.duration_h*3600
 
-    # Integro i medesimi scambi con il metodo scelto e localizzo gli arresti.
-    if piscina['modello'] == 'uniforme':
-        soluzione = solve_ivp(bilanci, (0, fine), stato_iniziale, method='LSODA', dense_output=True,
-                        events=eventi, rtol=c.rtol, atol=atol, max_step=c.max_passo_s)
-        if not soluzione.success:
-            raise RuntimeError('Integrazione fallita: '+soluzione.message)
-        tempi = np.append(np.arange(0, fine, c.output_ogni_s), fine)
-        tempi = np.append(tempi[tempi < soluzione.t[-1]-1e-8], soluzione.t[-1])
-        stato = soluzione.sol(tempi)
+    # Integrate the same heat-transfer laws and locate terminal events.
+    if pool['model'] == 'uniform':
+        solution = solve_ivp(balances, (0, end), y0, method='LSODA', dense_output=True,
+                        events=events, rtol=c.rtol, atol=atol, max_step=c.dt_max_s)
+        if not solution.success:
+            raise RuntimeError('Integration failed: '+solution.message)
+        times = np.append(np.arange(0, end, c.output_interval_s), end)
+        times = np.append(times[times < solution.t[-1]-1e-8], solution.t[-1])
+        y = solution.sol(times)
     else:
-        indici = dict(strati=indici_entalpie_piscina, massa=indice_massa_piscina,
-                      pareti=slice(inizio_parete, inizio_parete+2*n_serpentina), cumulati=indici_cumulati)
-        soluzione = integra_strati(sorgenti, stato_iniziale, piscina, indici, masse,
-                                  np.tile(capacita_nodo_parete, 2), eventi, c)
-        tempi, stato = soluzione.t, soluzione.y
-    T_fluido = tabella_secondario.at_h(stato[:n_circuito])
-    geometrie = [acqua_piscina(stato[:, j]) for j in range(len(tempi))]
-    T_piscina = np.array([g['T_media'] for g in geometrie])
-    T_strati = np.array([g['T'] for g in geometrie]).T
-    masse_strati = np.array([g['masse'] for g in geometrie]).T
-    T_superficie = T_strati[-1]
-    Mp = stato[indice_massa_piscina]
+        indices = dict(layers=pool_enthalpy_indices, mass=pool_mass_index,
+                      walls=slice(wall_start, wall_start+2*N_s), cumulative=cumulative_indices)
+        solution = integrate_layers(sources, y0, pool, indices, masses,
+                                  np.tile(C_w_node, 2), events, c)
+        times, y = solution.t, solution.y
+    T_c = circuit_table.at_h(y[:n_circuit])
+    geometries = [pool_water(y[:, j]) for j in range(len(times))]
+    T_b = np.array([g['T_mean'] for g in geometries])
+    T_layers = np.array([g['T'] for g in geometries]).T
+    layer_masses = np.array([g['masses'] for g in geometries]).T
+    T_s = T_layers[-1]
+    Mp = y[pool_mass_index]
 
-    # Calcolo la variazione di energia immagazzinata nel fluido del circuito [J].
-    E_circuito = np.dot(masse, stato[:n_circuito]-stato[:n_circuito, [0]])
+    # Change in energy stored by the circuit fluid [J].
+    E_c = np.dot(masses, y[:n_circuit]-y[:n_circuit, [0]])
 
-    # Calcolo la variazione di M*h della piscina, con massa variabile [J].
-    E_pool = np.sum(masse_strati*stato[indici_entalpie_piscina], axis=0)-massa_piscina_iniziale*h_pool0
+    # Change in pool M*h, accounting for variable water mass [J].
+    E_pool = np.sum(layer_masses*y[pool_enthalpy_indices], axis=0)-M_p0*h_pool0
 
-    # Sommo l'accumulo nei due nodi metallici rispetto all'istante iniziale [J].
-    E_parete = capacita_nodo_parete @ (
-        (stato[indici_parete_interna]-stato[indici_parete_interna, 0][:, None])
-        + (stato[indici_parete_esterna]-stato[indici_parete_esterna, 0][:, None])
+    # Energy accumulated in both metal nodes relative to the initial state [J].
+    E_w = C_w_node @ (
+        (y[inner_wall_indices]-y[inner_wall_indices, 0][:, None])
+        + (y[outer_wall_indices]-y[outer_wall_indices, 0][:, None])
     )
 
-    # Controllo: accumuli - energia riscaldatore + tutte le energie uscenti = 0.
-    residuo = (E_circuito+E_parete+E_pool-c.potenza_riscaldatore_kw*1000*tempi
-               + stato[indice_energia_vapore]+stato[indice_energia_convezione]
-               + stato[indice_energia_irraggiamento])
-    evento = next((nome for nome, ts in zip(nomi, soluzione.t_events) if len(ts)), 'DURATA_COMPLETATA')
+    # Audit: stored energy - heater energy + all outgoing energies = 0.
+    R_E = (E_c+E_w+E_pool-c.Q_H_kW*1000*times
+               + y[vapor_energy_index]+y[convection_energy_index]
+               + y[radiation_energy_index])
+    event = next((name for name, ts in zip(names, solution.t_events) if len(ts)), 'DURATION_COMPLETED')
 
-    # 6. Risultati, bilanci di controllo e diagnostiche.
+    # 6. Results, conservation audits and diagnostics.
 
-    # Ricalcolo gli scambi sugli stati salvati, senza estensioni provvisorie.
-    dati = [scambi(stato[:, j]) for j in range(len(tempi))]
-    evaporazioni = [evaporazione(float(T), c, area, p_aria_vapore) for T in T_superficie]
-    atmosfera = [scambi_atmosfera(float(T), c, area, p_aria_vapore, e[0], proprieta_atmosfera)
-                 for T, e in zip(T_superficie, evaporazioni)]
-    Q_pool = np.array([float(sum(scambi_attuali['Q_piscina'])) for scambi_attuali in dati])
-    Q_fluido = np.array([float(np.sum(scambi_attuali['Q_fluido'])) for scambi_attuali in dati])
+    # Recompute exchanges at saved states without provisional extensions.
+    data = [heat_transfer(y[:, j]) for j in range(len(times))]
+    evaporation_rates = [evaporation(float(T), c, area, p_v_a) for T in T_s]
+    atmosphere = [atmospheric_heat_transfer(float(T), c, area, p_v_a, e[0], air_properties)
+                 for T, e in zip(T_s, evaporation_rates)]
+    Q_pool = np.array([float(sum(current_heat_transfer['Q_p'])) for current_heat_transfer in data])
+    Q_i = np.array([float(np.sum(current_heat_transfer['Q_i'])) for current_heat_transfer in data])
 
-    # La differenza tra potenza lato fluido e lato piscina resta nella parete [W].
-    Q_accumulo = np.array([float(np.sum(scambi_attuali['Q_fluido']-scambi_attuali['Q_piscina'])) for scambi_attuali in dati])
+    # Fluid-to-wall minus wall-to-pool power is stored in the metal [W].
+    Q_w_storage = np.array([float(np.sum(current_heat_transfer['Q_i']-current_heat_transfer['Q_p'])) for current_heat_transfer in data])
 
-    # Converto l'incremento di flusso boiling in potenza per metro [W/m].
-    extra = np.array([scambi_attuali['extra']*math.pi*c.diametro_esterno_m for scambi_attuali in dati]).T
+    # Convert the boiling heat-flux increment to power per unit length [W/m].
+    extra = np.array([current_heat_transfer['extra']*math.pi*c.D_o_m for current_heat_transfer in data]).T
 
-    # Memorizzo quali celle superano la soglia ONB a ciascun istante.
-    regimi = np.array([scambi_attuali['regime'] for scambi_attuali in dati]).T
-    avvisi = []
-    if any(a['naturale_fuori_campo'] for a in atmosfera):
-        avvisi.append('Superficie libera: convezione naturale fuori campo Rayleigh; valori estrapolati')
-    if any(a['forzata_fuori_campo'] for a in atmosfera):
-        avvisi.append('Superficie libera: convezione forzata fuori campo Reynolds/Prandtl')
-    if c.vento_a_03m_m_s > 8.5:
-        avvisi.append('Vento oltre 8.5 m/s: fuori intervallo dei dati Shah riportati da ASHRAE')
-    if any(np.any((scambi_attuali['Re'] > 2300) & (scambi_attuali['Re'] < 4000)) for scambi_attuali in dati):
-        avvisi.append('Transizione Reynolds: interpolazione Gnielinski 2013')
-    # A t=0, parete e piscina alla stessa temperatura danno Ra=0 e scambio nullo.
-    inizio_controllo_ra = 1 if tempi[0] == 0 and np.all(stato_iniziale[indici_parete_esterna] == c.piscina_t0_C) else 0
-    if any(np.any((scambi_attuali['Ra'] < 1e-5) | (scambi_attuali['Ra'] > 1e12)) for scambi_attuali in dati[inizio_controllo_ra:]):
-        avvisi.append('Churchill-Chu fuori intervallo Rayleigh')
+    # Record cells above the ONB threshold at each saved time.
+    onb_branches = np.array([current_heat_transfer['onb_active'] for current_heat_transfer in data]).T
+    warnings = []
+    if any(a['natural_out_of_range'] for a in atmosphere):
+        warnings.append('Free surface: natural convection outside Rayleigh range; extrapolated values')
+    if any(a['forced_out_of_range'] for a in atmosphere):
+        warnings.append('Free surface: forced convection outside Reynolds/Prandtl range')
+    if c.u_m_s > 8.5:
+        warnings.append('Wind above 8.5 m/s: outside Shah data range reported by ASHRAE')
+    if any(np.any((current_heat_transfer['Re'] > 2300) & (current_heat_transfer['Re'] < 4000)) for current_heat_transfer in data):
+        warnings.append('Reynolds transition: Gnielinski 2013 interpolation')
+    # At t=0 equal wall and pool temperatures give Ra=0 and zero heat transfer.
+    ra_check_start = 1 if times[0] == 0 and np.all(y0[outer_wall_indices] == c.T_p0_C) else 0
+    if any(np.any((current_heat_transfer['Ra'] < 1e-5) | (current_heat_transfer['Ra'] > 1e12)) for current_heat_transfer in data[ra_check_start:]):
+        warnings.append('Churchill-Chu outside Rayleigh range')
 
-    # Confronto il massimo flusso locale con Zuber: solo indicatore diagnostico.
-    chf = np.array([float(np.max(scambi_attuali['Q_piscina']/lunghezze_celle_m[celle_serpentina]/(math.pi*c.diametro_esterno_m))/
-                          zuber_saturated_chf_W_m2(scambi_attuali['sat'])) for scambi_attuali in dati])
+    # Compare peak local heat flux with Zuber: diagnostic reference only.
+    chf = np.array([float(np.max(current_heat_transfer['Q_p']/cell_lengths_m[coil_cells]/(math.pi*c.D_o_m))/
+                          zuber_saturated_chf_W_m2(current_heat_transfer['sat'])) for current_heat_transfer in data])
     if np.any(chf >= 1):
-        avvisi.append('Superato CHF Zuber: sola diagnostica, non limite validato')
-    if piscina['modello'] == 'stratificata' and np.any(regimi):
-        avvisi.append('ONB presente: scambio PRHR conservato; trasporto e mescolamento delle bolle non modellati')
-    # Mantengo i nomi delle chiavi usati da main.py e dai confronti precedenti.
+        warnings.append('Zuber CHF exceeded: diagnostic only, not a validated limit')
+    if pool['model'] == 'stratified' and np.any(onb_branches):
+        warnings.append('ONB active: PRHR retained; bubble transport and mixing are not modeled')
+    # English output identifiers follow the manual; see docs/CODE_NAMING.md.
     return dict(
-        L=L, tempo_s=tempi,
-        T_circuito_C=T_fluido, T_piscina_C=T_piscina, massa_piscina_kg=Mp,
-        livello_m=np.array([g['livello'] for g in geometrie]),
-        modello_piscina=piscina['modello'], T_strati_C=T_strati,
-        T_superficie_C=T_superficie, T_fascia_tubi_C=T_strati[piscina['indice_tubo']],
-        massa_strati_kg=masse_strati, entalpia_strati_Jkg=stato[indici_entalpie_piscina],
-        quote_strati_m=np.array([g['quote'] for g in geometrie]).T,
-        indice_strato_tubi=piscina['indice_tubo'], E_piscina_J=E_pool,
-        residuo_massa_kg=Mp+stato[indice_massa_evaporata]-massa_piscina_iniziale,
-        Q_miscelamento_W=(np.array([d['mixing'] for d in soluzione.diagnostiche]).T
-                          if piscina['modello'] == 'stratificata' else np.zeros((0, len(tempi)))),
-        Q_conduzione_strati_W=(np.array([d['conduzione'] for d in soluzione.diagnostiche]).T
-                               if piscina['modello'] == 'stratificata' else np.zeros((0, len(tempi)))),
-        portate_interne_kg_s=(np.array([d['portate'] for d in soluzione.diagnostiche]).T
-                             if piscina['modello'] == 'stratificata' else np.zeros((0, len(tempi)))),
-        n_valutazioni=soluzione.nfev,
-        evaporata_kg=stato[indice_massa_evaporata],
-        E_evaporazione_J=stato[indice_energia_vapore],
-        E_convezione_J=stato[indice_energia_convezione],
-        E_irraggiamento_J=stato[indice_energia_irraggiamento],
-        Q_evaporazione_W=np.array([e[1] for e in evaporazioni]),
-        portata_evaporata_kg_s=np.array([e[0] for e in evaporazioni]),
-        Q_convezione_W=np.array([a['Q_convezione'] for a in atmosfera]),
-        Q_irraggiamento_W=np.array([a['Q_irraggiamento'] for a in atmosfera]),
-        h_naturale_W_m2K=np.array([a['h_naturale'] for a in atmosfera]),
-        h_forzata_W_m2K=np.array([a['h_forzata'] for a in atmosfera]),
-        h0_superficie_W_m2K=np.array([a['h0'] for a in atmosfera]),
-        h_superficie_W_m2K=np.array([a['h'] for a in atmosfera]),
-        phi_ackermann=np.array([a['phi'] for a in atmosfera]),
-        fattore_ackermann=np.array([a['fattore_ackermann'] for a in atmosfera]),
-        Ra_superficie=np.array([a['Ra'] for a in atmosfera]),
-        Re_superficie=np.array([a['Re'] for a in atmosfera]),
-        modello_convezione_mista=c.modello_convezione_mista,
-        vento_a_03m_m_s=c.vento_a_03m_m_s,
-        Q_piscina_W=Q_pool, Q_fluido_W=Q_fluido,
-        Q_accumulo_W=Q_accumulo, E_parete_J=E_parete,
-        residuo_J=residuo, x_m=posizioni_serpentina_m,
-        T_serpentina_C=T_fluido[celle_serpentina],
-        T_parete_interna_C=stato[indici_parete_interna],
-        T_parete_esterna_C=stato[indici_parete_esterna],
-        q_lineare_W_m=np.array([
-            scambi_attuali['Q_piscina']/lunghezze_celle_m[celle_serpentina]
-            for scambi_attuali in dati
+        L=L, time_s=times,
+        T_c_C=T_c, T_p_C=T_b, M_p_kg=Mp,
+        H_m=np.array([g['H'] for g in geometries]),
+        pool_model=pool['model'], T_layers_C=T_layers,
+        T_s_C=T_s, T_b_C=T_layers[pool['tube_index']],
+        M_layers_kg=layer_masses, h_layers_Jkg=y[pool_enthalpy_indices],
+        z_faces_m=np.array([g['z_faces'] for g in geometries]).T,
+        tube_layer_index=pool['tube_index'], E_p_J=E_pool,
+        R_M_kg=Mp+y[evaporated_mass_index]-M_p0,
+        Phi_mix_W=(np.array([d['mixing'] for d in solution.diagnostics]).T
+                          if pool['model'] == 'stratified' else np.zeros((0, len(times)))),
+        Phi_cond_W=(np.array([d['conduction'] for d in solution.diagnostics]).T
+                               if pool['model'] == 'stratified' else np.zeros((0, len(times)))),
+        F_kg_s=(np.array([d['F'] for d in solution.diagnostics]).T
+                             if pool['model'] == 'stratified' else np.zeros((0, len(times)))),
+        n_evaluations=solution.nfev,
+        M_ev_kg=y[evaporated_mass_index],
+        E_v_J=y[vapor_energy_index],
+        E_conv_J=y[convection_energy_index],
+        E_rad_J=y[radiation_energy_index],
+        Q_v_W=np.array([e[1] for e in evaporation_rates]),
+        m_dot_ev_kg_s=np.array([e[0] for e in evaporation_rates]),
+        Q_conv_W=np.array([a['Q_conv'] for a in atmosphere]),
+        Q_rad_W=np.array([a['Q_rad'] for a in atmosphere]),
+        h_n_W_m2K=np.array([a['h_n'] for a in atmosphere]),
+        h_f_W_m2K=np.array([a['h_f'] for a in atmosphere]),
+        h0_W_m2K=np.array([a['h0'] for a in atmosphere]),
+        h_eff_W_m2K=np.array([a['h'] for a in atmosphere]),
+        phi=np.array([a['phi'] for a in atmosphere]),
+        F_A=np.array([a['F_A'] for a in atmosphere]),
+        Ra_n=np.array([a['Ra'] for a in atmosphere]),
+        Re_f=np.array([a['Re'] for a in atmosphere]),
+        mixed_convection_model=c.mixed_convection_model,
+        u_m_s=c.u_m_s,
+        Q_p_W=Q_pool, Q_i_W=Q_i,
+        Q_w_storage_W=Q_w_storage, E_w_J=E_w,
+        R_E_J=R_E, x_m=coil_positions_m,
+        T_coil_C=T_c[coil_cells],
+        T_w_i_C=y[inner_wall_indices],
+        T_w_o_C=y[outer_wall_indices],
+        q_line_W_m=np.array([
+            current_heat_transfer['Q_p']/cell_lengths_m[coil_cells]
+            for current_heat_transfer in data
         ]).T,
-        extra_W_m=extra, regime=regimi,
-        lunghezza_ONB_m=lunghezze_celle_m[celle_serpentina]@regimi,
-        T_ONB_C=np.array([scambi_attuali['T_ONB'] for scambi_attuali in dati]),
-        rapporto_CHF=chf,
-        ingresso_C=T_fluido[n_mandata-1],
-        uscita_C=T_fluido[n_mandata+n_serpentina-1],
-        evento=evento, avvisi=avvisi,
+        extra_W_m=extra, onb_active=onb_branches,
+        onb_length_m=cell_lengths_m[coil_cells]@onb_branches,
+        T_ONB_C=np.array([current_heat_transfer['T_ONB'] for current_heat_transfer in data]),
+        chi_CHF=chf,
+        inlet_C=T_c[N_m-1],
+        outlet_C=T_c[N_m+N_s-1],
+        event=event, warnings=warnings,
     )

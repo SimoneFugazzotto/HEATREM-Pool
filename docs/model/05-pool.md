@@ -143,4 +143,4 @@ M_p=\sum_i M_i.
 
 The free-surface elevation satisfies the geometrical constraint (2.7). The top-layer temperature determines atmospheric losses; the tube-containing layer temperature determines coil exchange. Since the surface and tube layers may differ, $\bar T_p$ is generally not the appropriate temperature for either heat-transfer boundary condition.
 
-**Implementation:** piscina.py: prepara_piscina, geometria, trasporto, gruppi_invertiti, passo_implicito, integra_strati; solver.py: sorgenti and bilanci. Source [R9](09-references.md).
+**Implementation:** pool.py: prepare_pool, geometry, transport, inverted_groups, implicit_step, integrate_layers; solver.py: sources and balances. Source [R9](09-references.md).

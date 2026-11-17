@@ -1,4 +1,4 @@
-"""Esegui questo file: legge config.py e salva CSV e immagini separatamente."""
+"""Run this file to read config.py and save CSVs and plots in separate folders."""
 from pathlib import Path
 import csv
 import json
@@ -7,195 +7,195 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
-from solver import simula
+from solver import simulate
 
-# Separo le alternative e il vento per non sovrascrivere il confronto precedente.
-CASO = f'{config.modello_convezione_mista}_vento{config.vento_a_03m_m_s:g}ms'.replace('.', 'p')
-RISULTATI = Path(__file__).resolve().parent/'results'/'scambi_atmosferici'/CASO
-if getattr(config, 'modello_piscina', 'uniforme') == 'stratificata':
-    N_STRATI = config.n_strati_sotto_serpentina+1+config.n_strati_sopra_serpentina
-    GRIGLIA = f'strati{N_STRATI}_passo{min(config.passo_stratificazione_s, config.max_passo_s):g}s'
-    RISULTATI = Path(__file__).resolve().parent/'results'/'stratificazione'/GRIGLIA/CASO
+# Separate mixed-convection options and wind speeds to preserve comparisons.
+CASE = f'{config.mixed_convection_model}_wind{config.u_m_s:g}ms'.replace('.', 'p')
+RESULTS = Path(__file__).resolve().parent/'results'/'atmospheric_exchange'/CASE
+if getattr(config, 'pool_model', 'uniform') == 'stratified':
+    N_p = config.N_b+1+config.N_u
+    GRID = f'layers{N_p}_step{min(config.dt_strat_max_s, config.dt_max_s):g}s'
+    RESULTS = Path(__file__).resolve().parent/'results'/'stratification'/GRID/CASE
 
 
-def scrivi_csv(path, colonne):
-    """Colonne ordinate: nome -> vettore di valori, separatore per Excel italiano."""
+def write_csv(path, columns):
+    """Write ordered name-to-vector columns with the existing semicolon delimiter."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f, delimiter=';')
-        writer.writerow(colonne)
-        writer.writerows(zip(*colonne.values()))
+        writer.writerow(columns)
+        writer.writerows(zip(*columns.values()))
 
 
-def esporta(r, cartella=RISULTATI/'csv'):
-    """Salva transitorio, serpentina e temperature dei volumi d'acqua."""
-    # r contiene il risultato di una singola lunghezza, restituito da simula.
+def export(r, folder=RESULTS/'csv'):
+    """Save time histories, coil profiles and pool-volume temperatures."""
+    # r contains the result for one coil length, returned by simulate.
     tag = f'L{r["L"]:g}m'.replace('.', 'p')
-    # Converto solo le unita delle colonne: i calcoli restano nelle unita SI.
-    scrivi_csv(cartella/f'transitorio_{tag}.csv', {
-        'tempo_s': r['tempo_s'], 'tempo_h': r['tempo_s']/3600,
-        'T_piscina_C': r['T_piscina_C'], 'livello_cm': r['livello_m']*100,
-        'T_superficie_C': r['T_superficie_C'], 'T_fascia_tubi_C': r['T_fascia_tubi_C'],
-        'T_fondo_C': r['T_strati_C'][0],
-        'modello_piscina': [r['modello_piscina']]*len(r['tempo_s']),
-        'massa_piscina_kg': r['massa_piscina_kg'], 'evaporata_kg': r['evaporata_kg'],
-        'T_ingresso_C': r['ingresso_C'], 'T_uscita_C': r['uscita_C'],
-        'Q_piscina_kW': r['Q_piscina_W']/1000, 'Q_fluido_kW': r['Q_fluido_W']/1000,
-        'accumulo_parete_kW': r['Q_accumulo_W']/1000,
-        'E_parete_MJ': r['E_parete_J']/1e6, 'E_evaporazione_MJ': r['E_evaporazione_J']/1e6,
-        'portata_evaporata_kg_h': r['portata_evaporata_kg_s']*3600,
-        'Q_vapore_uscente_kW': r['Q_evaporazione_W']/1000,
-        'Q_convezione_kW': r['Q_convezione_W']/1000,
-        'Q_irraggiamento_kW': r['Q_irraggiamento_W']/1000,
-        'E_convezione_MJ': r['E_convezione_J']/1e6,
-        'E_irraggiamento_MJ': r['E_irraggiamento_J']/1e6,
-        'h_naturale_W_m2K': r['h_naturale_W_m2K'],
-        'h_forzata_W_m2K': r['h_forzata_W_m2K'],
-        'h0_superficie_W_m2K': r['h0_superficie_W_m2K'],
-        'h_superficie_W_m2K': r['h_superficie_W_m2K'],
-        'phi_ackermann': r['phi_ackermann'], 'fattore_ackermann': r['fattore_ackermann'],
-        'Ra_superficie': r['Ra_superficie'], 'Re_superficie': r['Re_superficie'],
-        'modello_convezione_mista': [r['modello_convezione_mista']]*len(r['tempo_s']),
-        'vento_a_03m_m_s': [r['vento_a_03m_m_s']]*len(r['tempo_s']),
-        'T_parete_interna_max_C': r['T_parete_interna_C'].max(axis=0),
-        'T_parete_esterna_max_C': r['T_parete_esterna_C'].max(axis=0),
-        'lunghezza_ONB_m': r['lunghezza_ONB_m'], 'T_ONB_C': r['T_ONB_C'],
-        'potenza_extra_boiling_kW': r['extra_W_m'].sum(axis=0)*(r['L']/len(r['x_m']))/1000,
-        'rapporto_CHF_proxy': r['rapporto_CHF'], 'residuo_energia_J': r['residuo_J'],
-        'residuo_massa_kg': r['residuo_massa_kg'],
-        'stato_simulazione': [r['evento']]*len(r['tempo_s'])})
-    scrivi_csv(cartella/f'profilo_finale_{tag}.csv', {
-        'x_m': r['x_m'], 'T_fluido_C': r['T_serpentina_C'][:, -1],
-        'T_parete_interna_C': r['T_parete_interna_C'][:, -1],
-        'T_parete_esterna_C': r['T_parete_esterna_C'][:, -1],
-        'q_lineare_W_m': r['q_lineare_W_m'][:, -1],
-        'regime_0_convezione_1_subcool': r['regime'][:, -1].astype(int),
+    # Convert export units only; computations retain SI units.
+    write_csv(folder/f'transient_{tag}.csv', {
+        'time_s': r['time_s'], 'time_h': r['time_s']/3600,
+        'T_p_C': r['T_p_C'], 'H_cm': r['H_m']*100,
+        'T_s_C': r['T_s_C'], 'T_b_C': r['T_b_C'],
+        'T_bottom_C': r['T_layers_C'][0],
+        'pool_model': [r['pool_model']]*len(r['time_s']),
+        'M_p_kg': r['M_p_kg'], 'M_ev_kg': r['M_ev_kg'],
+        'T_inlet_C': r['inlet_C'], 'T_outlet_C': r['outlet_C'],
+        'Q_p_kW': r['Q_p_W']/1000, 'Q_i_kW': r['Q_i_W']/1000,
+        'Q_w_storage_kW': r['Q_w_storage_W']/1000,
+        'E_w_MJ': r['E_w_J']/1e6, 'E_v_MJ': r['E_v_J']/1e6,
+        'm_dot_ev_kg_h': r['m_dot_ev_kg_s']*3600,
+        'Q_v_kW': r['Q_v_W']/1000,
+        'Q_conv_kW': r['Q_conv_W']/1000,
+        'Q_rad_kW': r['Q_rad_W']/1000,
+        'E_conv_MJ': r['E_conv_J']/1e6,
+        'E_rad_MJ': r['E_rad_J']/1e6,
+        'h_n_W_m2K': r['h_n_W_m2K'],
+        'h_f_W_m2K': r['h_f_W_m2K'],
+        'h0_W_m2K': r['h0_W_m2K'],
+        'h_eff_W_m2K': r['h_eff_W_m2K'],
+        'phi': r['phi'], 'F_A': r['F_A'],
+        'Ra_n': r['Ra_n'], 'Re_f': r['Re_f'],
+        'mixed_convection_model': [r['mixed_convection_model']]*len(r['time_s']),
+        'u_m_s': [r['u_m_s']]*len(r['time_s']),
+        'T_w_i_max_C': r['T_w_i_C'].max(axis=0),
+        'T_w_o_max_C': r['T_w_o_C'].max(axis=0),
+        'onb_length_m': r['onb_length_m'], 'T_ONB_C': r['T_ONB_C'],
+        'extra_boiling_kW': r['extra_W_m'].sum(axis=0)*(r['L']/len(r['x_m']))/1000,
+        'chi_CHF': r['chi_CHF'], 'R_E_J': r['R_E_J'],
+        'R_M_kg': r['R_M_kg'],
+        'simulation_status': [r['event']]*len(r['time_s'])})
+    write_csv(folder/f'final_coil_profile_{tag}.csv', {
+        'x_m': r['x_m'], 'T_c_C': r['T_coil_C'][:, -1],
+        'T_w_i_C': r['T_w_i_C'][:, -1],
+        'T_w_o_C': r['T_w_o_C'][:, -1],
+        'q_line_W_m': r['q_line_W_m'][:, -1],
+        'branch_0_convection_1_subcooled': r['onb_active'][:, -1].astype(int),
         'extra_boiling_W_m': r['extra_W_m'][:, -1]})
-    n, nt = r['T_strati_C'].shape
-    scrivi_csv(cartella/f'strati_{tag}.csv', {
-        'tempo_s': np.repeat(r['tempo_s'], n), 'strato_dal_fondo': np.tile(np.arange(1,n+1),nt),
-        'quota_inferiore_m': r['quote_strati_m'][:-1].T.ravel(),
-        'quota_superiore_m': r['quote_strati_m'][1:].T.ravel(),
-        'temperatura_C': r['T_strati_C'].T.ravel(),
-        'massa_kg': r['massa_strati_kg'].T.ravel(),
-        'entalpia_J_kg': r['entalpia_strati_Jkg'].T.ravel(),
+    n, nt = r['T_layers_C'].shape
+    write_csv(folder/f'layers_{tag}.csv', {
+        'time_s': np.repeat(r['time_s'], n), 'layer_from_bottom': np.tile(np.arange(1,n+1),nt),
+        'z_lower_m': r['z_faces_m'][:-1].T.ravel(),
+        'z_upper_m': r['z_faces_m'][1:].T.ravel(),
+        'T_C': r['T_layers_C'].T.ravel(),
+        'mass_kg': r['M_layers_kg'].T.ravel(),
+        'h_J_kg': r['h_layers_Jkg'].T.ravel(),
     })
-    scrivi_csv(cartella/f'profilo_finale_piscina_{tag}.csv', {
-        'strato_dal_fondo': np.arange(1,n+1),
-        'quota_inferiore_m': r['quote_strati_m'][:-1,-1],
-        'quota_superiore_m': r['quote_strati_m'][1:,-1],
-        'temperatura_C': r['T_strati_C'][:,-1], 'massa_kg': r['massa_strati_kg'][:,-1],
+    write_csv(folder/f'final_pool_profile_{tag}.csv', {
+        'layer_from_bottom': np.arange(1,n+1),
+        'z_lower_m': r['z_faces_m'][:-1,-1],
+        'z_upper_m': r['z_faces_m'][1:,-1],
+        'T_C': r['T_layers_C'][:,-1], 'mass_kg': r['M_layers_kg'][:,-1],
     })
     if n > 1:
-        # Flussi positivi verso l'alto, medi sull'ultimo passo implicito.
-        scrivi_csv(cartella/f'interfacce_{tag}.csv', {
-            'tempo_s': np.repeat(r['tempo_s'], n-1),
-            'interfaccia_dal_fondo': np.tile(np.arange(1,n),nt),
-            'quota_m': r['quote_strati_m'][1:-1].T.ravel(),
-            'portata_relativa_kg_s': r['portate_interne_kg_s'].T.ravel(),
-            'Q_conduzione_W': r['Q_conduzione_strati_W'].T.ravel(),
-            'Q_miscelamento_W': r['Q_miscelamento_W'].T.ravel(),
+        # Interface fluxes are positive upward and averaged over the last implicit step.
+        write_csv(folder/f'interfaces_{tag}.csv', {
+            'time_s': np.repeat(r['time_s'], n-1),
+            'interface_from_bottom': np.tile(np.arange(1,n),nt),
+            'z_m': r['z_faces_m'][1:-1].T.ravel(),
+            'F_relative_kg_s': r['F_kg_s'].T.ravel(),
+            'Phi_cond_W': r['Phi_cond_W'].T.ravel(),
+            'Phi_mix_W': r['Phi_mix_W'].T.ravel(),
         })
 
 
-def grafici(runs, cartella=RISULTATI/'immagini'):
-    """Confronta le lunghezze e mostra le temperature lungo ciascun tubo."""
-    cartella.mkdir(parents=True, exist_ok=True)
-    # Un grafico per grandezza, con le diverse lunghezze sovrapposte.
-    for chiave, scala, etichetta, nome in [
-        ('T_piscina_C', 1, 'Temperatura media entalpica piscina [°C]', 'temperatura_piscina'),
-        ('T_superficie_C', 1, 'Temperatura superficie [°C]', 'temperatura_superficie'),
-        ('Q_piscina_W', 0.001, 'Potenza ceduta alla piscina [kW]', 'potenza_piscina'),
-        ('Q_accumulo_W', 0.001, 'Accumulo termico parete [kW]', 'accumulo_parete'),
-        ('Q_convezione_W', 0.001, 'Potenza convettiva uscente [kW]', 'convezione_superficie'),
-        ('Q_irraggiamento_W', 0.001, 'Potenza radiativa uscente [kW]', 'irraggiamento_superficie'),
-        ('evaporata_kg', 1, 'Massa evaporata [kg]', 'massa_evaporata'),
-        ('livello_m', 100, 'Livello piscina [cm]', 'livello_piscina'),
-        ('lunghezza_ONB_m', 1, 'Lunghezza in boiling sottoraffreddato [m]', 'lunghezza_ONB'),
-        ('residuo_J', 1, 'Residuo bilancio energetico [J]', 'bilancio_energia')]:
+def plots(runs, folder=RESULTS/'images'):
+    """Compare coil lengths and plot temperatures along each tube."""
+    folder.mkdir(parents=True, exist_ok=True)
+    # One plot per quantity, with coil lengths overlaid.
+    for key, scale, label, name in [
+        ('T_p_C', 1, 'Pool mean enthalpy temperature [°C]', 'pool_temperature'),
+        ('T_s_C', 1, 'Water-surface temperature [°C]', 'surface_temperature'),
+        ('Q_p_W', 0.001, 'Heat rate into the pool [kW]', 'pool_power'),
+        ('Q_w_storage_W', 0.001, 'Wall thermal storage rate [kW]', 'wall_storage'),
+        ('Q_conv_W', 0.001, 'Outgoing convective power [kW]', 'surface_convection'),
+        ('Q_rad_W', 0.001, 'Outgoing radiative power [kW]', 'surface_radiation'),
+        ('M_ev_kg', 1, 'Evaporated mass [kg]', 'evaporated_mass'),
+        ('H_m', 100, 'Pool water level [cm]', 'pool_level'),
+        ('onb_length_m', 1, 'Length in subcooled boiling [m]', 'onb_length'),
+        ('R_E_J', 1, 'Energy-balance residual [J]', 'energy_balance')]:
         fig, ax = plt.subplots(figsize=(9, 5))
         for r in runs:
-            ax.plot(r['tempo_s']/3600, r[chiave]*scala, label=f'L = {r["L"]:g} m')
-            if r['evento'] != 'DURATA_COMPLETATA':
-                # La X distingue un arresto fisico dalla fine della durata richiesta.
-                ax.plot(r['tempo_s'][-1]/3600, r[chiave][-1]*scala, 'x', ms=9)
-        ax.set(xlabel='Tempo [h]', ylabel=etichetta)
+            ax.plot(r['time_s']/3600, r[key]*scale, label=f'L = {r["L"]:g} m')
+            if r['event'] != 'DURATION_COMPLETED':
+                # The X distinguishes a terminal event from completion of the requested duration.
+                ax.plot(r['time_s'][-1]/3600, r[key][-1]*scale, 'x', ms=9)
+        ax.set(xlabel='Time [h]', ylabel=label)
         ax.grid(alpha=0.25)
         ax.legend()
         fig.tight_layout()
-        fig.savefig(cartella/f'{nome}.png', dpi=160)
+        fig.savefig(folder/f'{name}.png', dpi=160)
         plt.close(fig)
     for r in runs:
         fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
-        for chiave, label in [('ingresso_C', 'Ingresso serpentina'),
-                              ('uscita_C', 'Uscita serpentina'), ('T_piscina_C', 'Piscina')]:
-            axes[0].plot(r['tempo_s']/3600, r[chiave], label=label)
-        for chiave, label in [('T_serpentina_C', 'Fluido'),
-                              ('T_parete_interna_C', 'Parete interna'),
-                              ('T_parete_esterna_C', 'Parete esterna')]:
-            axes[1].plot(r['x_m'], r[chiave][:, -1], label=label)
-        axes[0].set(xlabel='Tempo [h]', ylabel='Temperatura [°C]')
-        axes[1].set(xlabel='Ascissa serpentina [m]', ylabel='Temperatura finale [°C]')
+        for key, label in [('inlet_C', 'Coil inlet'),
+                              ('outlet_C', 'Coil outlet'), ('T_p_C', 'Pool')]:
+            axes[0].plot(r['time_s']/3600, r[key], label=label)
+        for key, label in [('T_coil_C', 'Fluid'),
+                              ('T_w_i_C', 'Inner wall'),
+                              ('T_w_o_C', 'Outer wall')]:
+            axes[1].plot(r['x_m'], r[key][:, -1], label=label)
+        axes[0].set(xlabel='Time [h]', ylabel='Temperature [°C]')
+        axes[1].set(xlabel='Coil coordinate [m]', ylabel='Final temperature [°C]')
         for ax in axes:
             ax.grid(alpha=0.25)
             ax.legend()
-        fig.suptitle(f'L = {r["L"]:g} m — {r["evento"]}')
+        fig.suptitle(f'L = {r["L"]:g} m — {r["event"]}')
         fig.tight_layout()
-        fig.savefig(cartella/f'serpentina_L{r["L"]:g}m.png', dpi=160)
+        fig.savefig(folder/f'coil_L{r["L"]:g}m.png', dpi=160)
         plt.close(fig)
     for r in runs:
         fig, axes = plt.subplots(1,2,figsize=(12,4.5))
-        for valori, label in [(r['T_piscina_C'],'Media entalpica'),
-                              (r['T_superficie_C'],'Superficie'),
-                              (r['T_fascia_tubi_C'],'Fascia tubi'),
-                              (r['T_strati_C'][0],'Strato inferiore')]:
-            axes[0].plot(r['tempo_s']/3600,valori,label=label)
-        for j in np.unique(np.linspace(0,len(r['tempo_s'])-1,5,dtype=int)):
-            z=(r['quote_strati_m'][:-1,j]+r['quote_strati_m'][1:,j])/2
-            # I valori sono medi di volume: mostro tutta l'altezza delle celle,
-            # fino alla superficie, anche quando sopra i tubi resta un solo nodo.
-            linea,=axes[1].plot(np.repeat(r['T_strati_C'][:,j],2),
-                               np.repeat(r['quote_strati_m'][:,j],2)[1:-1]*100,
-                               label=f'{r["tempo_s"][j]/3600:.2f} h')
-            axes[1].plot(r['T_strati_C'][:,j],z*100,'o',ms=3,color=linea.get_color())
-        axes[0].set(xlabel='Tempo [h]',ylabel='Temperatura acqua [°C]')
-        axes[1].set(xlabel='Temperatura acqua [°C]',ylabel='Quota dal fondo [cm]')
+        for values, label in [(r['T_p_C'],'Enthalpy mean'),
+                              (r['T_s_C'],'Surface'),
+                              (r['T_b_C'],'Tube band'),
+                              (r['T_layers_C'][0],'Bottom layer')]:
+            axes[0].plot(r['time_s']/3600,values,label=label)
+        for j in np.unique(np.linspace(0,len(r['time_s'])-1,5,dtype=int)):
+            z=(r['z_faces_m'][:-1,j]+r['z_faces_m'][1:,j])/2
+            # Values are volume averages: draw the full height of each cell up to
+            # the surface, including cases with only one volume above the tube band.
+            line,=axes[1].plot(np.repeat(r['T_layers_C'][:,j],2),
+                               np.repeat(r['z_faces_m'][:,j],2)[1:-1]*100,
+                               label=f'{r["time_s"][j]/3600:.2f} h')
+            axes[1].plot(r['T_layers_C'][:,j],z*100,'o',ms=3,color=line.get_color())
+        axes[0].set(xlabel='Time [h]',ylabel='Water temperature [°C]')
+        axes[1].set(xlabel='Water temperature [°C]',ylabel='Elevation above floor [cm]')
         for ax in axes:
             ax.grid(alpha=.25)
             ax.legend()
-        fig.suptitle(f'Piscina {r["modello_piscina"]} — L = {r["L"]:g} m')
+        fig.suptitle(f'Pool {r["pool_model"]} — L = {r["L"]:g} m')
         fig.tight_layout()
-        fig.savefig(cartella/f'strati_L{r["L"]:g}m.png',dpi=160)
+        fig.savefig(folder/f'layers_L{r["L"]:g}m.png',dpi=160)
         plt.close(fig)
 
 
 def main():
-    """Legge i casi, esegue le simulazioni e salva CSV e figure."""
+    """Read configured cases, run simulations and save CSVs and figures."""
     runs = []
-    RISULTATI.mkdir(parents=True, exist_ok=True)
-    parametri = {k: v for k, v in vars(config).items() if not k.startswith('_')}
-    (RISULTATI/'input.json').write_text(json.dumps(parametri, indent=2), encoding='utf-8')
-    print(f'Convezione: {config.modello_convezione_mista}; vento: {config.vento_a_03m_m_s:g} m/s')
-    print(f'Piscina: {getattr(config,"modello_piscina","uniforme")}')
-    # Eseguo una simulazione indipendente per ogni lunghezza in config.py.
-    for L in config.lunghezze_serpentina_m:
-        print(f'L = {L:g} m: simulazione {config.durata_ore:g} ore...', flush=True)
-        r = simula(L)
-        # Esporto subito il caso; lo conservo anche per i grafici di confronto.
-        esporta(r)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    parameters = {k: v for k, v in vars(config).items() if not k.startswith('_')}
+    (RESULTS/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
+    print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
+    print(f'Pool: {getattr(config,"pool_model","uniform")}')
+    # Run an independent simulation for each configured coil length.
+    for L in config.coil_lengths_m:
+        print(f'L = {L:g} m: simulating {config.duration_h:g} hours...', flush=True)
+        r = simulate(L)
+        # Export each case immediately and retain it for comparison plots.
+        export(r)
         runs.append(r)
-        print(f'  {r["evento"]} a {r["tempo_s"][-1]/3600:.3f} h; '
-              f'piscina {r["T_piscina_C"][-1]:.3f} °C; '
-              f'superficie {r["T_superficie_C"][-1]:.3f} °C; '
-              f'evaporata {r["evaporata_kg"][-1]:.3f} kg; '
-              f'Qconv {r["Q_convezione_W"][-1]/1000:.3f} kW; '
-              f'Qrad {r["Q_irraggiamento_W"][-1]/1000:.3f} kW; '
-              f'max residuo {np.max(abs(r["residuo_J"])):.1f} J', flush=True)
-        for avviso in r['avvisi']:
-            print('  Avviso:', avviso)
-    # Solo dopo tutte le corse sovrappongo i risultati delle diverse lunghezze.
-    grafici(runs)
-    print('Risultati:', RISULTATI)
+        print(f'  {r["event"]} at {r["time_s"][-1]/3600:.3f} h; '
+              f'pool {r["T_p_C"][-1]:.3f} °C; '
+              f'surface {r["T_s_C"][-1]:.3f} °C; '
+              f'evaporated {r["M_ev_kg"][-1]:.3f} kg; '
+              f'Qconv {r["Q_conv_W"][-1]/1000:.3f} kW; '
+              f'Qrad {r["Q_rad_W"][-1]/1000:.3f} kW; '
+              f'max R_E {np.max(abs(r["R_E_J"])):.1f} J', flush=True)
+        for warning in r['warnings']:
+            print('  Warning:', warning)
+    # Overlay results from different lengths after all runs finish.
+    plots(runs)
+    print('Results:', RESULTS)
     return runs
 
 

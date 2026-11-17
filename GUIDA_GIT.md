@@ -1,30 +1,15 @@
-# Lavorare con Git su HEATREM
+# Working with Git on HEATREM
 
-Il ramo principale `main` contiene il modello semplice nella radice del
-repository. Le versioni precedenti sono conservate in `archivio/`.
-I rami storici `debug-lsoda` e `heatrem-semplice` restano disponibili.
+The English implementation is the current `main`. The last Italian version is
+preserved by the `italian-before-english` tag, with its complete Git history.
+Open this folder or `HEATREM.code-workspace` in VS Code. The remote is
+https://github.com/SimoneFugazzotto/HEATREM.git.
 
-## Posizione di lavoro
+The other local HEATREM checkout and its existing changes remain untouched.
+Use `git status` and `git diff` to review local changes. Commit and push remain
+explicit user actions. Publication of this translation was authorized on
+17 November 2026.
 
-Usare questa cartella:
-`C:\Users\simon\OneDrive\Desktop\Università\Borsa di Ricerca\Script\HEATREM`.
-
-Aprire la cartella in VS Code oppure il suo `HEATREM.code-workspace`.
-Il remoto `origin` e `https://github.com/SimoneFugazzotto/HEATREM.git`.
-La copia in Documenti resta un riferimento del trasferimento.
-
-## Uso quotidiano
-
-- `git status`: mostra ramo e modifiche locali.
-- `git diff`: mostra le modifiche non ancora registrate.
-- `git pull --ff-only`: aggiorna il ramo corrente senza merge automatici.
-- Commit e push restano azioni esplicite, da eseguire su richiesta dell'utente.
-
-Il riordino conserva la cronologia del ramo `heatrem-semplice`, che include gli
-aggiornamenti di `debug-lsoda` e il riferimento iniziale di `main`.
-La vecchia versione operativa e in `archivio/versione_precedente/`;
-`archivio/copia_desktop_prima_riordino/` conserva anche il precedente contenuto
-locale del Desktop. Leggere `archivio/LEGGIMI.md` per distinguere le copie.
-
-Ambiente Python, risultati generati, cache e log sono esclusi dal caricamento.
-Avvio e verifiche del modello sono descritti nel README.
+Historical sources stay in `archivio/`. Scientific environments, generated
+results, caches and logs are excluded from version control. Run and verify
+the model as described in README.md.

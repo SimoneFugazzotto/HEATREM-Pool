@@ -44,79 +44,79 @@ This creates separate outputs for each requested coil length. A configuration JS
 
 ## 8.3 Output fields — definitions and units
 
-The fields listed here are the results returned by `solver.simula` and used by `main.py`. **Bold fields** are usually the most useful when evaluating pool heat rejection and evaporation. For the source names and data shapes, the authoritative definition is the return dictionary at the end of `solver.simula`.
+The fields listed here are the results returned by `solver.simulate` and used by `main.py`. **Bold fields** are usually the most useful when evaluating pool heat rejection and evaporation. For the source names and data shapes, the authoritative definition is the return dictionary at the end of `solver.simulate`.
 
 ### Principal results
 
 | Field | Unit | Definition |
 |---|---|---|
-| **tempo_s** | s | Time coordinate of the saved solution |
-| **T_superficie_C** | °C | Uppermost pool volume temperature, used for free-surface exchange |
-| **T_fascia_tubi_C** | °C | Pool temperature in the volume containing the coil |
-| **T_piscina_C** | °C | Temperature obtained by inverting the pool mass-weighted mean enthalpy |
-| **massa_piscina_kg** | kg | Water mass currently in the pool |
-| **evaporata_kg** | kg | Total water mass evaporated since the initial instant |
-| **portata_evaporata_kg_s** | kg/s | Instantaneous evaporation mass rate |
-| **livello_m** | m | Elevation of the liquid free surface above the pool floor |
-| **Q_piscina_W** | W | Total tube **outer-wall-to-pool** heat-transfer rate |
-| **Q_fluido_W** | W | Total circuit-fluid-to-inner-wall heat-transfer rate |
-| **Q_accumulo_W** | W | Net thermal accumulation rate in the tube wall, $Q_{\rm fluido}-Q_{\rm piscina}$ |
-| **residuo_J** | J | Total energy-conservation residual from (7.6) |
-| **residuo_massa_kg** | kg | Pool plus evaporated mass minus initial pool mass |
-| **evento** | string | `DURATA_COMPLETATA` or name of the limiting event that stopped the calculation |
+| **time_s** | s | Time coordinate of the saved solution |
+| **T_s_C** | °C | Uppermost pool volume temperature, used for free-surface exchange |
+| **T_b_C** | °C | Pool temperature in the volume containing the coil |
+| **T_p_C** | °C | Temperature obtained by inverting the pool mass-weighted mean enthalpy |
+| **M_p_kg** | kg | Water mass currently in the pool |
+| **M_ev_kg** | kg | Total water mass evaporated since the initial instant |
+| **m_dot_ev_kg_s** | kg/s | Instantaneous evaporation mass rate |
+| **H_m** | m | Elevation of the liquid free surface above the pool floor |
+| **Q_p_W** | W | Total tube **outer-wall-to-pool** heat-transfer rate |
+| **Q_i_W** | W | Total circuit-fluid-to-inner-wall heat-transfer rate |
+| **Q_w_storage_W** | W | Net thermal accumulation rate in the tube wall, $Q_i-Q_p$ |
+| **R_E_J** | J | Total energy-conservation residual from (7.6) |
+| **R_M_kg** | kg | Pool plus evaporated mass minus initial pool mass |
+| **event** | string | `DURATION_COMPLETED` or name of the limiting event that stopped the calculation |
 
 ### Other model, layer and thermal results
 
 | Field | Unit | Definition |
 |---|---|---|
 | `L` | m | Coil length of this simulation |
-| `modello_piscina` | text | Uniform or vertically stratified pool formulation |
-| `T_circuito_C` | °C | Water temperature in each circuit cell |
-| `T_serpentina_C` | °C | Circuit-fluid temperatures in the immersed coil cells |
-| `T_parete_interna_C` | °C | Inner metal-node temperatures in each coil cell |
-| `T_parete_esterna_C` | °C | Outer metal-node temperatures in each coil cell |
-| `ingresso_C` / `uscita_C` | °C | Circuit water temperature at coil inlet/outlet cell centers |
+| `pool_model` | text | Uniform or vertically stratified pool formulation |
+| `T_c_C` | °C | Water temperature in each circuit cell |
+| `T_coil_C` | °C | Circuit-fluid temperatures in the immersed coil cells |
+| `T_w_i_C` | °C | Inner metal-node temperatures in each coil cell |
+| `T_w_o_C` | °C | Outer metal-node temperatures in each coil cell |
+| `inlet_C` / `outlet_C` | °C | Circuit water temperature at coil inlet/outlet cell centers |
 | `x_m` | m | Axial positions of coil-cell centers |
-| `q_lineare_W_m` | W/m | Heat delivered by the outer wall per unit axial coil length |
-| `T_strati_C` | °C | Temperature in each vertically discretized pool volume |
-| `entalpia_strati_Jkg` | J/kg | Specific enthalpy in each pool volume |
-| `massa_strati_kg` | kg | Mass in each pool volume |
-| `quote_strati_m` | m | Elevations of pool-volume lower/upper faces |
-| `indice_strato_tubi` | index | Zero-based index of the tube-containing pool volume |
-| `Q_miscelamento_W` | W | Mixing-energy exchange reconstructed at pool interfaces after the grouped solve |
-| `Q_conduzione_strati_W` | W | Molecular conductive energy flow through pool-volume interfaces |
-| `portate_interne_kg_s` | kg/s | Kinematic water mass transfer relative to the moving pool-volume faces |
-| `E_piscina_J` | J | Change in energy stored in the pool since the initial instant |
-| `E_parete_J` | J | Change in energy stored in the tube wall since the initial instant |
+| `q_line_W_m` | W/m | Heat delivered by the outer wall per unit axial coil length |
+| `T_layers_C` | °C | Temperature in each vertically discretized pool volume |
+| `h_layers_Jkg` | J/kg | Specific enthalpy in each pool volume |
+| `M_layers_kg` | kg | Mass in each pool volume |
+| `z_faces_m` | m | Elevations of pool-volume lower/upper faces |
+| `tube_layer_index` | index | Zero-based index of the tube-containing pool volume |
+| `Phi_mix_W` | W | Mixing-energy exchange reconstructed at pool interfaces after the grouped solve |
+| `Phi_cond_W` | W | Molecular conductive energy flow through pool-volume interfaces |
+| `F_kg_s` | kg/s | Kinematic water mass transfer relative to the moving pool-volume faces |
+| `E_p_J` | J | Change in energy stored in the pool since the initial instant |
+| `E_w_J` | J | Change in energy stored in the tube wall since the initial instant |
 
 ### Heat-transfer and atmospheric diagnostics
 
 | Field | Unit | Definition |
 |---|---|---|
-| `regime` | Boolean | Coil-cell ONB branch selector |
+| `onb_active` | Boolean | Coil-cell ONB branch selector |
 | `T_ONB_C` | °C | Estimated ONB threshold temperature at the current pool pressure |
-| `lunghezza_ONB_m` | m | Sum of coil-cell lengths currently assigned to ONB |
+| `onb_length_m` | m | Sum of coil-cell lengths currently assigned to ONB |
 | `extra_W_m` | W/m | Positive boiling-associated outer-wall heat-transfer increment per axial length, defined by (4.8) |
-| `rapporto_CHF` | – | **CHF reference ratio** (4.9): predicted peak wall flux divided by Zuber's saturated-pool estimate, an indicator **not** a safety margin |
-| `Q_evaporazione_W` | W | Enthalpy power carried away with evaporating water |
-| `Q_convezione_W` | W | Air-side sensible convection power (positive out of the pool) |
-| `Q_irraggiamento_W` | W | Net emitted radiative power (positive out of the pool) |
-| `E_evaporazione_J` | J | Cumulative vapor enthalpy removed |
-| `E_convezione_J` | J | Cumulative convective energy removed |
-| `E_irraggiamento_J` | J | Cumulative radiative energy removed |
-| `h_naturale_W_m2K` | W/(m² K) | Natural air-side convective HTC |
-| `h_forzata_W_m2K` | W/(m² K) | Forced air-side convective HTC |
-| `h0_superficie_W_m2K` | W/(m² K) | Mixed HTC before Ackermann correction |
-| `h_superficie_W_m2K` | W/(m² K) | Effective HTC after Ackermann correction |
-| `phi_ackermann` | – | Blowing parameter $\phi$ in (6.13a) |
-| `fattore_ackermann` | – | Ackermann factor $F_A$ in (6.13b) |
-| `Ra_superficie` / `Re_superficie` | – | Natural-convection Rayleigh / forced-convection Reynolds at the gas film |
-| `modello_convezione_mista` | text | `combinata` or `massimo` combination policy |
-| `vento_a_03m_m_s` | m/s | Configured imposed air velocity over the surface |
-| `n_valutazioni` | count | Recorded number of residual or RHS evaluations reported by the integrator |
-| `avvisi` | text list | Validity and diagnostic warnings collected by the program |
+| `chi_CHF` | – | **CHF reference ratio** (4.9): predicted peak wall flux divided by Zuber's saturated-pool estimate, an indicator **not** a safety margin |
+| `Q_v_W` | W | Enthalpy power carried away with evaporating water |
+| `Q_conv_W` | W | Air-side sensible convection power (positive out of the pool) |
+| `Q_rad_W` | W | Net emitted radiative power (positive out of the pool) |
+| `E_v_J` | J | Cumulative vapor enthalpy removed |
+| `E_conv_J` | J | Cumulative convective energy removed |
+| `E_rad_J` | J | Cumulative radiative energy removed |
+| `h_n_W_m2K` | W/(m² K) | Natural air-side convective HTC |
+| `h_f_W_m2K` | W/(m² K) | Forced air-side convective HTC |
+| `h0_W_m2K` | W/(m² K) | Mixed HTC before Ackermann correction |
+| `h_eff_W_m2K` | W/(m² K) | Effective HTC after Ackermann correction |
+| `phi` | – | Blowing parameter $\phi$ in (6.13a) |
+| `F_A` | – | Ackermann factor $F_A$ in (6.13b) |
+| `Ra_n` / `Re_f` | – | Natural-convection Rayleigh / forced-convection Reynolds at the gas film |
+| `mixed_convection_model` | text | `combined` or `maximum` combination policy |
+| `u_m_s` | m/s | Configured imposed air velocity over the surface |
+| `n_evaluations` | count | Recorded number of residual or RHS evaluations reported by the integrator |
+| `warnings` | text list | Validity and diagnostic warnings collected by the program |
 
-The program writes the selected fields to semicolon-separated CSVs and accompanying configuration JSON/PNG plots. Main output families are: `transitorio_L...csv` (time history), `profilo_finale_L...csv` (axial coil profile), `strati_L...csv` (pool-volume histories), `profilo_finale_piscina_L...csv` (final vertical pool profile), and `interfacce_L...csv` (interface transfers, stratified option). Their names can include the configured coil length and run conditions.
+The program writes the selected fields to semicolon-separated CSVs and accompanying configuration JSON/PNG plots. Main output families are: `transient_L...csv` (time history), `final_coil_profile_L...csv` (axial coil profile), `layers_L...csv` (pool-volume histories), `final_pool_profile_L...csv` (final vertical pool profile), and `interfaces_L...csv` (interface transfers, stratified option). Their names can include the configured coil length and run conditions.
 
 ## 8.4 Numerical verification already documented
 

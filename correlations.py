@@ -1,11 +1,10 @@
-"""Proprieta IAPWS e correlazioni fisiche del modello HEATREM.
+"""IAPWS properties and physical correlations for HEATREM.
 
-Gnielinski 2013: interno tubo; Churchill-Chu: cilindro orizzontale isolato.
-Bergles-Rohsenow: innesco ONB; Rohsenow + PRHR 2022 Eq.5: subcooled boiling.
-Shah 2023: evaporazione dalla sola superficie libera, 7.1..94.2 C.
-Superficie libera: convezione naturale/forzata, film di Ackermann e irraggiamento.
-Fonti, ipotesi e campi di applicazione in SCAMBI_ATMOSFERICI.md.
-"""
+Gnielinski 2013: internal tube flow; Churchill-Chu: isolated horizontal cylinder.
+Bergles-Rohsenow: ONB; Rohsenow + PRHR 2022 Eq. 5: subcooled boiling.
+Shah 2023: evaporation from the free surface only, 7.1..94.2 C.
+Free surface: natural/forced convection, Ackermann film correction and radiation.
+Sources, assumptions and applicability ranges: docs/model/ and SCAMBI_ATMOSFERICI.md."""
 from dataclasses import dataclass
 from functools import lru_cache
 from types import SimpleNamespace
@@ -16,28 +15,28 @@ from iapws.humidAir import Air
 
 
 @lru_cache(maxsize=5000)
-def temperatura_saturazione(p_Pa):
+def saturation_temperature(p_Pa):
     return float(IAPWS97(P=float(p_Pa)/1e6, x=0).T - 273.15)
 
 
 @lru_cache(maxsize=10000)
-def acqua(t_C, p_Pa):
-    if not 0.01 <= t_C < temperatura_saturazione(p_Pa) - 0.01:
-        raise ValueError('Acqua fuori dal campo liquido del modello')
+def liquid_water(t_C, p_Pa):
+    if not 0.01 <= t_C < saturation_temperature(p_Pa) - 0.01:
+        raise ValueError("Water is outside the model's liquid domain")
 
-    # IAPWS richiede kelvin e MPa; gli input del modello sono °C e Pa.
+    # IAPWS requires kelvin and MPa; model inputs are in degrees Celsius and Pa.
     w = IAPWS97(T=float(t_C)+273.15, P=float(p_Pa)/1e6)
 
-    # Converto entalpia e calore specifico da kJ a J; le altre proprieta sono in SI.
+    # Convert enthalpy and specific heat from kJ to J; other properties are in SI.
     values = dict(h=float(w.h)*1000, rho=float(w.rho), cp=float(w.cp)*1000,
                   mu=float(w.mu), k=float(w.k), beta=float(w.alfav))
     if any(not math.isfinite(values[k]) or values[k] <= 0 for k in ('rho','cp','mu','k')):
-        raise ValueError('Proprieta acqua non ammissibili')
+        raise ValueError('Invalid liquid-water properties')
     return SimpleNamespace(**values)
 
 
 @lru_cache(maxsize=1500)
-def saturazione(p_Pa):
+def saturation_state(p_Pa):
     p = float(p_Pa)/1e6
     liquid = IAPWS97(P=p, x=0)
     vapor = IAPWS97(P=p, x=1)
@@ -47,7 +46,7 @@ def saturazione(p_Pa):
                            (float(vapor.h)-float(liquid.h))*1e3, surface_tension_iapws(t))
 
 
-def vapore(t_C):
+def vapor(t_C):
     w = IAPWS97(T=float(t_C)+273.15, x=1)
     return float(w.h)*1000, float(w.P)*1e6
 
@@ -66,52 +65,52 @@ class Table:
 
     @classmethod
     def construct(cls, p, tmin, tmax, dt):
-        ts = temperatura_saturazione(p)
+        ts = saturation_temperature(p)
         upper = min(tmax,ts-0.35)
         if upper <= tmin:
-            raise ValueError('Intervallo tabella impossibile')
+            raise ValueError('Invalid property-table interval')
 
-        # Costruisco la griglia di temperatura e valuto IAPWS su ogni punto.
+        # Build the temperature grid and evaluate IAPWS at each point.
         x=np.linspace(tmin, upper, max(2,int(np.ceil((upper-tmin)/dt))+1))
-        states=[acqua(float(v),float(p)) for v in x]
+        states=[liquid_water(float(v),float(p)) for v in x]
         return cls(x,*[np.array([getattr(s,k) for s in states]) for k in ('h','rho','cp','mu','k','beta')],ts,p)
 
     def _require_range(self,v,low,high,kind):
         a=np.asarray(v,dtype=float)
         if np.any(~np.isfinite(a)) or np.any(a<low-1e-9) or np.any(a>high+1e-9):
-            raise ValueError(f'{kind} fuori tabella fisica: intervallo [{low:g}, {high:g}]')
+            raise ValueError(f'{kind} outside physical table: interval [{low:g}, {high:g}]')
         return a
 
     def at_t(self,t):
-        val=self._require_range(t,self.t[0],self.t[-1],'Temperatura')
+        val=self._require_range(t,self.t[0],self.t[-1],'Temperature')
         return {k:np.interp(val,self.t,getattr(self,k)) for k in ('h','rho','cp','mu','k','beta')}
 
     def at_h(self,h,solver_trial=False):
-        # Solo gli stadi intermedi LSODA possono tentare h oltre un evento.
-        # NON usare questa estensione per output, soluzioni o fisica valida.
+        # Only intermediate LSODA stages may try enthalpies beyond an event.
+        # Do not use this extension for output, accepted solutions or valid physics.
         if solver_trial:
             val=np.clip(np.asarray(h,dtype=float),self.h[0],self.h[-1])
         else:
-            val=self._require_range(h,self.h[0],self.h[-1],'Entalpia')
+            val=self._require_range(h,self.h[0],self.h[-1],'Enthalpy')
 
-        # Interpolo la temperatura a partire dall'entalpia specifica.
+        # Interpolate temperature from specific enthalpy.
         return np.interp(val,self.h,self.t)
 
     def h_from_t(self,t):
-        val=self._require_range(t,self.t[0],self.t[-1],'Temperatura')
+        val=self._require_range(t,self.t[0],self.t[-1],'Temperature')
         return np.interp(val,self.t,self.h)
 
 
 
 def gnielinski_turbulent_nu(re,pr):
-    """Gnielinski turbolento su tubo liscio, 4000<=Re<=5e6; 0.5<=Pr<=2000."""
+    """Turbulent Gnielinski for a smooth tube, 4000<=Re<=5e6; 0.5<=Pr<=2000."""
     import numpy as np
     re = np.asarray(re, dtype=float)
     pr = np.asarray(pr, dtype=float)
     if np.any(re<4000) or np.any(pr<=0):
-        raise ValueError('Gnielinski turbolento utilizzato fuori dall ingresso Re>=4000')
+        raise ValueError('Turbulent Gnielinski requires Re>=4000')
 
-    # Calcolo il fattore di attrito Darcy usato dalla correlazione Gnielinski.
+    # Evaluate the Darcy friction factor used by the Gnielinski correlation.
     f=(0.79*np.log(re)-1.64)**-2
     return (f/8)*(re-1000)*pr/(1+12.7*np.sqrt(f/8)*(np.power(pr,2/3)-1))
 
@@ -125,16 +124,16 @@ def gnielinski_2013_nusselt(re,pr,nu_laminar=3.66):
     import numpy as np
     R,P=np.broadcast_arrays(np.asarray(re,dtype=float),np.asarray(pr,dtype=float))
     if np.any(R<=0) or np.any(P<=0) or nu_laminar<=0:
-        raise ValueError('Re/Pr/Nu laminare non ammissibili')
+        raise ValueError('Invalid laminar Re/Pr/Nu')
 
-    # Valuto il limite turbolento a Re=4000 per raccordare la transizione.
+    # Evaluate the turbulent endpoint at Re=4000 for the transition interpolation.
     endpoint=gnielinski_turbulent_nu(np.full(R.shape,4000.0),P)
     current=gnielinski_turbulent_nu(np.maximum(R,4000.0),P)
 
-    # Il peso passa linearmente da 0 a 1 tra Re=2300 e Re=4000.
+    # The weight increases linearly from zero to one over Re=2300..4000.
     gamma=np.clip((R-2300)/1700,0,1)
 
-    # Scelgo Nusselt laminare, interpolato o turbolento secondo Reynolds.
+    # Select laminar, interpolated or turbulent Nusselt according to Reynolds.
     return np.where(R<=2300,nu_laminar,
                     np.where(R>=4000,current,(1-gamma)*nu_laminar+gamma*endpoint))
 
@@ -156,7 +155,7 @@ def surface_tension_iapws(T_C: float) -> float:
     """IAPWS R1-76 (2014), pure-water surface tension, SI N/m."""
     tau = 1 - (float(T_C) + 273.15) / 647.096
     if tau <= 0:
-        raise ValueError('Temperatura a/sopra critica per sigma IAPWS')
+        raise ValueError('Temperature at or above critical for IAPWS surface tension')
     return 0.2358 * tau**1.256 * (1 - 0.625*tau)
 
 
@@ -164,96 +163,94 @@ def rohsenow_saturated_heatflux(wall_T_C, saturation: SaturationState,
                                Csf:float=0.013, exponent_n:float=1.0):
     """W/m2, saturated nucleate pool boiling, base saturated-liquid properties."""
 
-    # Calcolo il surriscaldamento della parete rispetto alla saturazione [K].
+    # Wall superheat relative to saturation [K].
     dt = np.maximum(np.asarray(wall_T_C, dtype=float) - saturation.temperature_C, 0.0)
 
-    # Calcolo Prandtl con le proprieta del liquido saturo.
+    # Prandtl number from saturated-liquid properties.
     pr = saturation.cp_liquid*saturation.mu_liquid/saturation.k_liquid
 
-    # Costruisco il prefattore di Rohsenow usando viscosita, calore latente e tensione superficiale.
+    # Rohsenow prefactor from viscosity, latent enthalpy and surface tension.
     scale = (saturation.mu_liquid*saturation.h_fg *
              math.sqrt(9.80665 * (saturation.rho_liquid-saturation.rho_vapor)/saturation.sigma))
 
-    # Calcolo il termine adimensionale di Rohsenow, poi lo elevo al cubo.
+    # Evaluate the dimensionless Rohsenow term, then cube it.
     b = saturation.cp_liquid * dt / (Csf * saturation.h_fg * pr**exponent_n)
     return scale*b**3
 
 
 def bergles_rohsenow_superheat_K(q_onb_W_m2, p_Pa):
-    """Correlazione PRHR 2022 Eq.4. q[W/m2], p[Pa] -> delta T [K].
+    """PRHR 2022 Eq. 4. q[W/m2], p[Pa] -> delta T [K].
 
     0.556*(556.3*q/p**1.156)**(0.3538*p**0.0234)
-    Pressure exponent is empirical and dimensioned; DON'T convert p to bar.
-    """
+    The pressure exponent is empirical and dimensioned; do not convert p to bar."""
     p=float(p_Pa)
     if p <= 0:
-        raise ValueError('Pressione ONB non positiva')
+        raise ValueError('ONB pressure must be positive')
     q=np.maximum(np.asarray(q_onb_W_m2,dtype=float),0.0)
     return 0.556*np.power(556.3*q/p**1.156,0.3538*p**0.0234)
 
 
 def zuber_saturated_chf_W_m2(saturation:SaturationState):
-    """CHF saturo grande piscina: stima proxy conservata soltanto per diagnostica."""
+    """Large saturated-pool CHF: reference estimate retained only as a diagnostic."""
     return (0.131*saturation.h_fg*math.sqrt(saturation.rho_vapor)*
             (saturation.sigma*9.80665*(saturation.rho_liquid-saturation.rho_vapor))**0.25)
 
 
 def natural_convection_flux(wall_T_C, pool_T_C, outer_D_m, pool_table):
-    """Churchill-Chu cilindro orizzontale isolato, acqua liquida al film.
+    """Churchill-Chu for an isolated horizontal cylinder, liquid water at the film.
 
-    IMPORTANTE: se il film richiede proprietà fuori dall'intervallo liquido
-    tabulato, questo modello NON inventa un valore con clipping.
-    L'esplorazione di Tw deve restare in un dominio consentito.
-    """
+    Film properties must remain inside the tabulated liquid range.
+    No clipping is used to invent valid properties; wall-temperature
+    exploration must stay within the permitted domain."""
     tw=np.asarray(wall_T_C,dtype=float)
 
-    # Valuto le proprieta alla temperatura di film, media tra parete e piscina.
+    # Evaluate properties at the mean wall/bulk film temperature.
     tfilm=(tw+float(pool_T_C))/2
     props=pool_table.at_t(tfilm)  # strict range check
 
-    # Calcolo la viscosita cinematica [m²/s].
+    # Kinematic viscosity [m2/s].
     nu=props['mu']/props['rho']
 
-    # Calcolo la diffusivita termica [m²/s].
+    # Thermal diffusivity [m2/s].
     alpha=props['k']/(props['rho']*props['cp'])
 
-    # Calcolo Prandtl alle condizioni di film.
+    # Prandtl number at the film state.
     pr=props['cp']*props['mu']/props['k']
     if np.any(props['beta']<=0):
-        raise ValueError('ANOMALIA_DENSITA_ACQUA: Churchill-Chu base non applicabile')
+        raise ValueError('WATER_DENSITY_ANOMALY: base Churchill-Chu model is not applicable')
 
-    # Calcolo Rayleigh: galleggiamento rispetto alla diffusione viscosa e termica.
+    # Rayleigh: buoyancy relative to viscous and thermal diffusion.
     ra=(9.80665*props['beta']*np.abs(tw-pool_T_C)*outer_D_m**3/
         (nu*alpha))
 
-    # Ricavo Nusselt con Churchill-Chu per un cilindro orizzontale isolato.
+    # Churchill-Chu Nusselt for an isolated horizontal cylinder.
     Nu=(0.60+0.387*np.maximum(ra,0)**(1/6)/
         (1+(0.559/pr)**(9/16))**(8/27))**2
 
-    # Converto Nusselt nel coefficiente esterno h [W/(m² K)].
-    ho=Nu*props['k']/outer_D_m
+    # Convert Nusselt to the external HTC [W/(m2 K)].
+    h_o=Nu*props['k']/outer_D_m
 
-    # Moltiplico h per il salto termico: flusso convettivo [W/m²].
-    return ho*(tw-pool_T_C),ho,ra,False
+    # Multiply HTC by temperature difference to obtain convective heat flux [W/m2].
+    return h_o*(tw-pool_T_C),h_o,ra,False
 
 
 
-def soglia_onb(T_pool, p_Pa, diametro, table):
-    """Bisezione originale, senza soglia alternativa o raccordi artificiali."""
-    tsat = saturazione(p_Pa).temperature_C
+def onb_threshold(T_b, p_Pa, D_o_m, table):
+    """Original bisection, without alternative thresholds or artificial smoothing."""
+    tsat = saturation_state(p_Pa).temperature_C
 
-    # Cerco la temperatura per cui il surriscaldamento soddisfa Bergles-Rohsenow.
+    # Find the wall temperature satisfying the Bergles-Rohsenow superheat relation.
     def f(tw):
-        q, _, _, _ = natural_convection_flux(tw, T_pool, diametro, table)
+        q, _, _, _ = natural_convection_flux(tw, T_b, D_o_m, table)
         return tw-tsat-float(bergles_rohsenow_superheat_K(q, p_Pa))
 
-    # Delimito la ricerca tra saturazione e massimo consentito dalle proprieta di film.
+    # Bracket between saturation and the maximum allowed by film properties.
     lo = tsat
-    hi = min(lo+100, 2*table.t[-1]-T_pool-1e-7)
+    hi = min(lo+100, 2*table.t[-1]-T_b-1e-7)
     if hi <= lo or f(hi) < 0:
-        raise ValueError('Soglia ONB non delimitabile: controllare input')
+        raise ValueError('Cannot bracket ONB threshold: check inputs')
 
-    # Dimezzo l'intervallo 35 volte per localizzare la soglia ONB.
+    # Halve the interval 35 times to locate the ONB threshold.
     for _ in range(35):
         mid = (lo+hi)/2
         if f(mid) >= 0:
@@ -263,158 +260,157 @@ def soglia_onb(T_pool, p_Pa, diametro, table):
     return (lo+hi)/2
 
 
-def scambio_esterno(Twall, Tpool, p_Pa, c, table, onset=None, regime_assegnato=None):
-    """Flusso W/m2: convezione, poi PRHR al superamento della soglia ONB."""
-    sat = saturazione(p_Pa)
-    if Tpool >= sat.temperature_C:
-        raise ValueError('Boiling saturo non modellato')
+def external_heat_transfer(T_w_o, T_b, p_Pa, c, table, onset=None, assigned_onb_branch=None):
+    """Heat flux [W/m2]: natural convection, then PRHR above the ONB threshold."""
+    sat = saturation_state(p_Pa)
+    if T_b >= sat.temperature_C:
+        raise ValueError('Saturated pool boiling is not modeled')
 
-    # Calcolo prima il solo flusso di convezione naturale [W/m²].
-    qnc, ho, ra, _ = natural_convection_flux(Twall, Tpool, c.diametro_esterno_m, table)
+    # First evaluate the natural-convection heat flux [W/m2].
+    q_NC, h_o, ra, _ = natural_convection_flux(T_w_o, T_b, c.D_o_m, table)
 
-    # Ricavo la temperatura di parete alla quale si innesca il boiling [°C].
+    # Determine the wall temperature at onset of boiling [C].
     if onset is None:
-        onset = soglia_onb(Tpool, p_Pa, c.diametro_esterno_m, table)
+        onset = onb_threshold(T_b, p_Pa, c.D_o_m, table)
 
-    # Segno le celle la cui parete ha raggiunto la soglia ONB.
-    active = np.asarray(Twall) >= onset
-    if regime_assegnato is not None:
-        # Selettore esplicito del passo stratificato; le due leggi restano uguali.
-        # A saturazione il ramo PRHR coincide con qnc: sotto resta convezione.
-        active = np.asarray(regime_assegnato) & (np.asarray(Twall) >= sat.temperature_C)
+    # Identify cells whose wall has reached the ONB threshold.
+    active = np.asarray(T_w_o) >= onset
+    if assigned_onb_branch is not None:
+        # Explicit selector for the stratified step; both heat-flux laws are unchanged.
+        # At saturation PRHR equals q_NC; below saturation use natural convection.
+        active = np.asarray(assigned_onb_branch) & (np.asarray(T_w_o) >= sat.temperature_C)
 
-    # Calcolo il riferimento Rohsenow per boiling nucleato saturo [W/m²].
-    qnb = rohsenow_saturated_heatflux(Twall, sat, c.csf_rohsenow, c.rohsenow_n)
+    # Evaluate the saturated nucleate-boiling Rohsenow reference [W/m2].
+    q_NB = rohsenow_saturated_heatflux(T_w_o, sat, c.C_sf, c.n_R)
 
-    # Calcolo il termine convettivo da sottrarre nella formula PRHR.
-    qsat_nc = ho*np.maximum(np.asarray(Twall)-sat.temperature_C, 0)
+    # Convective term subtracted in the PRHR formula.
+    q_sat_NC = h_o*np.maximum(np.asarray(T_w_o)-sat.temperature_C, 0)
 
-    # Sopra ONB uso la quadratura PRHR; sotto ONB resta la convezione naturale.
-    q = np.where(active, np.hypot(qnc, qnb-qsat_nc), qnc)
+    # Above ONB use PRHR quadrature; below ONB retain natural convection.
+    q = np.where(active, np.hypot(q_NC, q_NB-q_sat_NC), q_NC)
 
-    # L'incremento rispetto alla convezione NON e una produzione di massa di vapore.
-    return q, np.maximum(q-qnc, 0), active, onset, ra, sat
+    # The increment above convection is not a vapor mass source.
+    return q, np.maximum(q-q_NC, 0), active, onset, ra, sat
 
 
-def evaporazione(T, c, area, p_aria_vapore, solver_trial=False):
-    """Restituisce kg/s e W uscenti con il vapore; nessuna massa dalle bolle."""
+def evaporation(T, c, area, p_v_a, solver_trial=False):
+    """Return outgoing vapor mass [kg/s] and enthalpy power [W]; no mass from bubbles."""
     if not solver_trial and not 7.1-1e-8 <= float(T) <= 94.2+1e-8:
-        raise ValueError('Shah fuori dominio: 7.1..94.2 C')
-    # Solo le valutazioni provvisorie del solver possono oltrepassare un evento.
+        raise ValueError('Shah outside its temperature domain: 7.1..94.2 C')
+    # Only provisional solver evaluations may cross an event.
     T_safe = min(max(float(T), 7.1), 94.2) if solver_trial else float(T)
 
-    # Ricavo entalpia del vapore [J/kg] e pressione di saturazione superficiale [Pa].
-    hv, pv = vapore(T_safe)
-    p = c.pressione_atm_Pa
-    if pv >= p or p_aria_vapore >= p or (not solver_trial and pv < p_aria_vapore-1e-7):
-        raise ValueError('Pressione vapore non valida o condensa non modellata')
+    # Vapor enthalpy [J/kg] and surface saturation pressure [Pa].
+    hv, pv = vapor(T_safe)
+    p = c.p_a_Pa
+    if pv >= p or p_v_a >= p or (not solver_trial and pv < p_v_a-1e-7):
+        raise ValueError('Invalid vapor pressure or unmodeled condensation')
 
-    # Calcolo la differenza di pressione di vapore fra superficie e ambiente [Pa].
-    delta_p = pv-p_aria_vapore
+    # Vapor-pressure difference between surface and ambient air [Pa].
+    delta_p = pv-p_v_a
 
-    # Calcolo il rapporto massa vapore / massa aria secca alla superficie e nell'ambiente.
+    # Vapor/dry-air mass ratios at the surface and in the surroundings.
     w0 = 0.621945*pv/(p-pv)
-    wa = 0.621945*p_aria_vapore/(p-p_aria_vapore)
+    wa = 0.621945*p_v_a/(p-p_v_a)
 
-    # Calcolo la densita della componente aria secca alla superficie e nell'ambiente [kg/m³].
+    # Dry-air-component densities at the surface and in ambient air [kg/m3].
     rho_s = (p-pv)/(287.05*(T_safe+273.15))
-    rho_a = (p-p_aria_vapore)/(287.05*(c.aria_t_C+273.15))
+    rho_a = (p-p_v_a)/(287.05*(c.T_a_C+273.15))
 
-    # Shah: evaporazione per convezione naturale [kg/(m² h)].
+    # Shah natural-convection evaporation [kg/(m2 h)].
     e_nat = 35*rho_s*max(rho_a-rho_s, 0.0)**(1/3)*max(w0-wa, 0.0)
 
-    # Shah: evaporazione associata alla velocita dell'aria [kg/(m² h)].
-    e_forz = 0.00005*max(delta_p, 0.0)*(max(c.vento_a_03m_m_s, 0.12)/0.12)**0.8
+    # Shah wind-driven evaporation [kg/(m2 h)].
+    e_forced = 0.00005*max(delta_p, 0.0)*(max(c.u_m_s, 0.12)/0.12)**0.8
 
-    # Scelgo il maggiore dei due contributi, moltiplico per l'area e converto in kg/s.
-    me = area*max(e_nat, e_forz)/3600.0
+    # Take the larger estimate, multiply by area and convert to kg/s.
+    me = area*max(e_nat, e_forced)/3600.0
 
-    # La potenza uscente e portata per entalpia del vapore, non soltanto calore latente.
+    # Outgoing power is mass rate times vapor enthalpy, not latent heat alone.
     return me, me*hv, hv
 
 
-def densita_aria_umida(T_C, p, pv):
-    """Miscela ideale aria secca/vapore: densita totale [kg/m3], non rho di Shah."""
+def moist_air_density(T_C, p, pv):
+    """Ideal dry-air/vapor mixture: total density [kg/m3], distinct from Shah's rho_d."""
     return ((p-pv)/287.05+pv/461.526)/(T_C+273.15)
 
 
-def proprieta_aria_umida(T_C, p, pv):
-    """Proprieta al film: gas ideali, Wilke (mu), Wassiljewa-Mason-Saxena (k).
+def moist_air_properties(T_C, p, pv):
+    """Gas-film properties: ideal gases, Wilke (mu), Wassiljewa-Mason-Saxena (k).
 
-    Aria pura dalla formulazione di Lemmon in iapws; vapore IAPWS95 nel limite
-    diluito (rho=1e-6 kg/m3). cp della miscela e per kg di miscela umida.
-    La composizione del film e assegnata: non risolvo formazione di nebbia.
-    """
+    Pure air uses the Lemmon formulation in iapws; IAPWS95 vapor is evaluated
+    in the dilute limit (rho=1e-6 kg/m3). Mixture cp is per kg of moist gas.
+    Film composition is prescribed; fog formation is not solved."""
     if not 0 <= pv < p or not 273.16 <= T_C+273.15 <= 473.15:
-        raise ValueError('Proprieta aria umida fuori campo: 0.01..200 C, 0<=pv<p')
+        raise ValueError('Moist-air properties outside domain: 0.01..200 C, 0<=pv<p')
     air = Air(T=T_C+273.15, P=p/1e6)
     steam = IAPWS95(T=T_C+273.15, rho=1e-6)
     x = np.array([1-pv/p, pv/p])
-    moli = np.array([28.96546, 18.01528])
+    W_l = np.array([28.96546, 18.01528])
     mu = np.array([air.mu, steam.mu])
     k = np.array([air.k, steam.k])
 
-    # Phi_ij e la stessa funzione di miscelamento per viscosita e conducibilita.
+    # The same Phi_lk interaction factor is used for viscosity and conductivity.
     phi = (1+np.sqrt(mu[:, None]/mu[None, :])
-           *(moli[None, :]/moli[:, None])**0.25)**2 \
-          /np.sqrt(8*(1+moli[:, None]/moli[None, :]))
-    denominatori = phi @ x
-    frazioni_massiche = x*moli/(x @ moli)
-    return dict(mu=float(np.sum(x*mu/denominatori)),
-                k=float(np.sum(x*k/denominatori)),
-                cp=float(frazioni_massiche @ np.array([air.cp, steam.cp]))*1000,
-                cp_vapore=float(steam.cp)*1000,
-                rho=densita_aria_umida(T_C, p, pv))
+           *(W_l[None, :]/W_l[:, None])**0.25)**2 \
+          /np.sqrt(8*(1+W_l[:, None]/W_l[None, :]))
+    denominators = phi @ x
+    Y_l = x*W_l/(x @ W_l)
+    return dict(mu=float(np.sum(x*mu/denominators)),
+                k=float(np.sum(x*k/denominators)),
+                cp=float(Y_l @ np.array([air.cp, steam.cp]))*1000,
+                cp_v=float(steam.cp)*1000,
+                rho=moist_air_density(T_C, p, pv))
 
 
-def tabella_aria(c, p_aria_vapore):
-    """Tabulo le proprieta al film in funzione di Ts, nel dominio di Shah."""
-    t = np.linspace(7.1, 94.2, max(2, int(np.ceil(87.1/c.passo_tabella_proprieta_C))+1))
-    stati = [proprieta_aria_umida((T+c.aria_t_C)/2, c.pressione_atm_Pa,
-                                (vapore(float(T))[1]+p_aria_vapore)/2) for T in t]
-    return dict(t=t, **{k: np.array([s[k] for s in stati])
-                       for k in ('mu', 'k', 'cp', 'cp_vapore', 'rho')})
+def air_property_table(c, p_v_a):
+    """Tabulate gas-film properties as a function of T_s in the Shah domain."""
+    t = np.linspace(7.1, 94.2, max(2, int(np.ceil(87.1/c.property_table_step_C))+1))
+    states = [moist_air_properties((T+c.T_a_C)/2, c.p_a_Pa,
+                                (vapor(float(T))[1]+p_v_a)/2) for T in t]
+    return dict(t=t, **{k: np.array([s[k] for s in states])
+                       for k in ('mu', 'k', 'cp', 'cp_v', 'rho')})
 
 
-def combina_convezione(h_naturale, h_forzata, modello):
-    """Combino coefficienti dimensionali, ciascuno con la propria lunghezza."""
-    if modello == 'combinata':
-        return (h_naturale**3.5+h_forzata**3.5)**(1/3.5)
-    if modello == 'massimo':
-        return max(h_naturale, h_forzata)
-    raise ValueError('Convezione mista: scegliere combinata oppure massimo')
+def combine_convection(h_n, h_f, model):
+    """Combine dimensional HTCs, each evaluated with its own characteristic length."""
+    if model == 'combined':
+        return (h_n**3.5+h_f**3.5)**(1/3.5)
+    if model == 'maximum':
+        return max(h_n, h_f)
+    raise ValueError('Mixed convection: choose combined or maximum')
 
 
-def fattore_ackermann(phi):
-    """Evaporazione positiva: phi/expm1(phi), limite unitario senza flusso."""
+def F_A(phi):
+    """Positive evaporation: phi/expm1(phi), with unit limit at zero flux."""
     if math.isnan(phi) or phi < 0:
-        raise ValueError('Ackermann richiede evaporazione non negativa')
+        raise ValueError('Ackermann requires nonnegative evaporation')
     if math.isinf(phi):
         return 0.0
     if phi < 1e-6:
         return 1-phi/2+phi**2/12
-    # Forma equivalente che evita overflow per forte flusso uscente.
+    # Equivalent expression avoiding overflow at high outgoing flux.
     return phi*math.exp(-phi)/(-math.expm1(-phi))
 
 
-def scambi_atmosfera(T, c, area, p_aria_vapore, portata_evaporata, table, solver_trial=False):
-    """Potenze sensibile e radiativa [W], positive uscenti dalla superficie libera."""
+def atmospheric_heat_transfer(T, c, area, p_v_a, m_dot_ev, table, solver_trial=False):
+    """Sensible and radiative powers [W], positive out of the free surface."""
     if not solver_trial and not 7.1-1e-8 <= T <= 94.2+1e-8:
-        raise ValueError('Superficie fuori tabella aria: 7.1..94.2 C')
+        raise ValueError('Surface outside air-property table: 7.1..94.2 C')
     T = float(np.clip(T, 7.1, 94.2)) if solver_trial else float(T)
     props = {k: float(np.interp(T, table['t'], table[k]))
-             for k in ('mu', 'k', 'cp', 'cp_vapore', 'rho')}
+             for k in ('mu', 'k', 'cp', 'cp_v', 'rho')}
     nu = props['mu']/props['rho']
     alpha = props['k']/(props['rho']*props['cp'])
     pr = nu/alpha
 
-    # Il galleggiamento include sia la temperatura sia la composizione dell'aria.
-    rho_s = densita_aria_umida(T, c.pressione_atm_Pa, vapore(T)[1])
-    rho_a = densita_aria_umida(c.aria_t_C, c.pressione_atm_Pa, p_aria_vapore)
-    L_n = area/(2*(c.piscina_lato_m+c.piscina_lungo_m))
+    # Buoyancy includes both temperature and air-composition effects.
+    rho_s = moist_air_density(T, c.p_a_Pa, vapor(T)[1])
+    rho_a = moist_air_density(c.T_a_C, c.p_a_Pa, p_v_a)
+    L_n = area/(2*(c.b_m+c.l_m))
     ra = 9.80665*L_n**3*abs(rho_a-rho_s)/(props['rho']*nu*alpha)
-    instabile = rho_s < rho_a
-    if instabile:
+    unstable = rho_s < rho_a
+    if unstable:
         Nu_n = 0.54*ra**0.25 if ra < 1e7 else 0.15*ra**(1/3)
         ra_min, ra_max = 1e4, 1e11
     else:
@@ -422,23 +418,23 @@ def scambi_atmosfera(T, c, area, p_aria_vapore, portata_evaporata, table, solver
         ra_min, ra_max = 1e5, 1e10
     h_n = props['k']*Nu_n/L_n
 
-    # Piastra isoterma: lunghezza percorsa dal vento, non A/perimetro.
-    L_f = c.lunghezza_superficie_vento_m
-    re = c.vento_a_03m_m_s*L_f/nu
+    # Isothermal plate: wind-path length, distinct from A_p/perimeter.
+    L_f = c.L_f_m
+    re = c.u_m_s*L_f/nu
     Nu_f = (0.664*math.sqrt(re) if re <= 5e5 else 0.037*re**0.8-871)*pr**(1/3)
     h_f = props['k']*Nu_f/L_f
-    h0 = combina_convezione(h_n, h_f, c.modello_convezione_mista)
+    h0 = combine_convection(h_n, h_f, c.mixed_convection_model)
 
-    # Shah e gia il flusso di massa finale; Ackermann corregge solo il sensibile.
-    phi = (portata_evaporata/area*props['cp_vapore']/h0 if h0 > 0
-           else (math.inf if portata_evaporata > 0 else 0.0))
-    fattore = fattore_ackermann(phi)
-    h = h0*fattore
-    Q_conv = area*h*(T-c.aria_t_C)
-    Q_rad = c.emissivita_acqua*5.670374419e-8*area*(
-        (T+273.15)**4-(c.temperatura_radiativa_C+273.15)**4)
-    return dict(Q_convezione=Q_conv, Q_irraggiamento=Q_rad,
-                h_naturale=h_n, h_forzata=h_f, h0=h0, h=h,
-                phi=phi, fattore_ackermann=fattore, Ra=ra, Re=re, Pr=pr,
-                naturale_fuori_campo=ra > 0 and not ra_min <= ra <= ra_max,
-                forzata_fuori_campo=re > 0 and (re > 1e8 or not 0.6 <= pr <= 60))
+    # Shah already gives the final mass flux; Ackermann corrects sensible heat only.
+    phi = (m_dot_ev/area*props['cp_v']/h0 if h0 > 0
+           else (math.inf if m_dot_ev > 0 else 0.0))
+    factor = F_A(phi)
+    h = h0*factor
+    Q_conv = area*h*(T-c.T_a_C)
+    Q_rad = c.epsilon*5.670374419e-8*area*(
+        (T+273.15)**4-(c.T_r_C+273.15)**4)
+    return dict(Q_conv=Q_conv, Q_rad=Q_rad,
+                h_n=h_n, h_f=h_f, h0=h0, h=h,
+                phi=phi, F_A=factor, Ra=ra, Re=re, Pr=pr,
+                natural_out_of_range=ra > 0 and not ra_min <= ra <= ra_max,
+                forced_out_of_range=re > 0 and (re > 1e8 or not 0.6 <= pr <= 60))

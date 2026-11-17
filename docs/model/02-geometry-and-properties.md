@@ -122,4 +122,4 @@ The surface tension expression [R2] is
 
 with $\sigma$ in N/m and absolute $T_K$ in kelvin. This is used in nucleate boiling and CHF diagnostics.
 
-**Implementation:** `solver.simula`, `piscina.prepara_piscina`, `piscina.geometria`, `correlations.Table`, `correlations.acqua`, `correlations.saturazione`. See [R1–R2](09-references.md).
+**Implementation:** `solver.simulate`, `pool.prepare_pool`, `pool.geometry`, `correlations.Table`, `correlations.liquid_water`, `correlations.saturation_state`. See [R1–R2](09-references.md).
