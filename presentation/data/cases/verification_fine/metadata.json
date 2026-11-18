@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "case_name": "verification_fine",
+  "length_m": 8.0,
+  "input_sha256": "092ab3abf5557aa9620a29b03b95333a67b4527a6e7512b603e4680016ac2037",
+  "csv_sha256": {
+    "final_coil_profile_L8m.csv": "31d999a132751615618e1b38d5af0824feb39b746c84fc480bcc8967e5718532",
+    "final_pool_profile_L8m.csv": "66cb8cb1507afd867cd2aaacfcac610d820899a281e0cc695ab30025bfb8487b",
+    "interfaces_L8m.csv": "0cbb1ff41f190f6042905a8ab1772a9e48d42fd9900ccb3686f411eb398c088f",
+    "layers_L8m.csv": "c2811b772992e2755fee62bb4d32e900aac3172c932ad48fe185eb637a0dd157",
+    "transient_L8m.csv": "ff5f99f427d72d229421491c9784001e9ef9050c04850201af9e32707370cfff"
+  },
+  "main_exporter_sha256": "fd6d1bb7f3fce2f77d88892f3fbc95d2f509ca12c2dd805e2574cea690cf132a",
+  "model_sha256": {
+    "config.py": "f94afd3fce4955331f5d1f23a41f3817e80c99dff33edf09b9d5e0adf14bb11e",
+    "solver.py": "44514541ba74c657eb781d7bfe26010ec004ecd1ff1c1b88440af27e28b734f2",
+    "pool.py": "d9537ae9c7dc80a7d66a9f4f597f8cce90ab084bb900b2bae3c0f9300baf5bbb",
+    "correlations.py": "c4b2346f0dd54cc98d81a9b03ca02bee7d2b54911c175ce37ff783474eba63e8"
+  },
+  "origin": {
+    "filename": "results.npz",
+    "sha256": "fc504ff980e88ca04efa5a9a82b16c458b30a6a3166a00ac396d9f935157b4bb",
+    "metadata": {
+      "L": 8.0,
+      "pool_model": "stratified",
+      "tube_layer_index": 8,
+      "n_evaluations": 181404,
+      "mixed_convection_model": "combined",
+      "u_m_s": 0.0,
+      "event": "DURATION_COMPLETED",
+      "warnings": [
+        "Reynolds transition: Gnielinski 2013 interpolation",
+        "ONB active: PRHR retained; bubble transport and mixing are not modeled"
+      ],
+      "runtime_s": 446.1717123999988,
+      "max_energy_residual_J": 3.3602118492126465e-06,
+      "max_mass_residual_kg": 8.640199666842818e-12,
+      "max_relative_energy_residual": 8.349783679288217e-15,
+      "T_s_final_C": 78.28315037264277,
+      "M_ev_final_kg": 305.501626843799
+    },
+    "input_provenance": "Original saved input manifest"
+  },
+  "note": "Exported from previously saved complete arrays; no new simulation."
+}

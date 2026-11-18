@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "approved_cases": {
+    "L8": "cases/thermal_stratified_L8",
+    "L10": "cases/thermal_stratified_L10",
+    "L12": "cases/thermal_stratified_L12"
+  },
+  "time_h": 8,
+  "description": "Outer-wall temperature at cell centers versus x/L; dots use the saved ONB branch flag.",
+  "reference_lines": {
+    "length_m": 8,
+    "T_b_C": 78.2811153325093,
+    "T_ONB_C": 103.03319013425903,
+    "note": "Both reference lines use L = 8 m, as in the supplied original. T_b is tube-layer water temperature, not whole-pool mean."
+  },
+  "data": "Existing shared complete normal-main CSVs; no new simulation.",
+  "checks": "Wall temperatures and ONB flags match saved full arrays for all three lengths."
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "description": "Approved two-axis water evaporation plot, with two zooms and explicit corner connections.",
+  "approved_cases": {
+    "L8": "cases/thermal_stratified_L8",
+    "L10": "cases/thermal_stratified_L10",
+    "L12": "cases/thermal_stratified_L12",
+    "uniform": "cases/thermal_uniform_L10"
+  },
+  "plot": {
+    "title": "Water evaporation",
+    "left_axis": "Evaporation rate [kg/h], solid",
+    "right_axis": "Evaporated water [kg], dashed",
+    "uniform_reference": "L = 10 m, cumulative mass only, dotted",
+    "lengths_m": [
+      8,
+      10,
+      12
+    ],
+    "colors": [
+      "#17668a",
+      "#b44927",
+      "#218b79"
+    ],
+    "zoom_time_h": [
+      4,
+      4.1
+    ],
+    "rate_zoom_kg_h": [
+      44.65,
+      47.35
+    ],
+    "mass_zoom_kg": [
+      71,
+      80
+    ],
+    "uniform_length_m": 10
+  },
+  "quantities": {
+    "rate": "m_dot_ev_kg_s multiplied by 3600, exported as m_dot_ev_kg_h in the main transient CSV",
+    "cumulative": "M_ev_kg from the main transient CSV; not a numerical reintegration of saved rates"
+  },
+  "source": "Shared complete normal-main CSV exports; no new simulation, CSV duplication or resampling.",
+  "preview_sha256": "7f87a41bf3b724f31afb2c346e5d4e714576073a07a43c38459fbae3ad3cfc7f",
+  "uniform_reference_update": "Uniform L = 10 m replaces L = 8 m, using the corresponding complete saved CSV dataset, not relabelling the old curve."
+}

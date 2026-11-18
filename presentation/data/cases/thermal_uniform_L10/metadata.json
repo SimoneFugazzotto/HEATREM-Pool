@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "case_name": "thermal_uniform_L10",
+  "length_m": 10.0,
+  "input_sha256": "369adb66c72f85c4016de366a85b399e3e75df95bb8ea7ed1874bbe84537c350",
+  "csv_sha256": {
+    "final_coil_profile_L10m.csv": "63ab7c93834de056d16011423f0e9f821d477c8981e292fe6fb2e7b598bd55c5",
+    "final_pool_profile_L10m.csv": "a5703845c3bb6e745df99490d9d6c5c897dc20cbe01e46e518a90452aaffbd35",
+    "layers_L10m.csv": "0501c4d3939642c4eb269cb88ea4b4ae963ee53f752e9d90affe4a9a5f08c1f6",
+    "transient_L10m.csv": "6171f15fcc4336eac86bc1182b3fb5e3ccf78bb3ca2497bbcefb7f167a804883"
+  },
+  "main_exporter_sha256": "fd6d1bb7f3fce2f77d88892f3fbc95d2f509ca12c2dd805e2574cea690cf132a",
+  "model_sha256": {
+    "config.py": "f94afd3fce4955331f5d1f23a41f3817e80c99dff33edf09b9d5e0adf14bb11e",
+    "solver.py": "44514541ba74c657eb781d7bfe26010ec004ecd1ff1c1b88440af27e28b734f2",
+    "pool.py": "d9537ae9c7dc80a7d66a9f4f597f8cce90ab084bb900b2bae3c0f9300baf5bbb",
+    "correlations.py": "c4b2346f0dd54cc98d81a9b03ca02bee7d2b54911c175ce37ff783474eba63e8"
+  },
+  "origin": {
+    "filename": "uniform_L10.npz",
+    "sha256": "c7da0ef6fa36d6b122e27b516b7760e31ed80a970631c583e239f39e1a77981f",
+    "metadata": {
+      "L": 10.0,
+      "pool_model": "uniform",
+      "tube_layer_index": 0,
+      "n_evaluations": 22885,
+      "mixed_convection_model": "combined",
+      "u_m_s": 0.0,
+      "event": "DURATION_COMPLETED",
+      "warnings": [
+        "Reynolds transition: Gnielinski 2013 interpolation"
+      ]
+    },
+    "input_provenance": "Reconstructed from matching source configuration and campaign pool_model override; original per-run manifest/environment unavailable"
+  },
+  "note": "Exported from previously saved complete arrays; no new simulation."
+}

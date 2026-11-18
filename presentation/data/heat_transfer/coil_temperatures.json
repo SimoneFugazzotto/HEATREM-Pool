@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "approved_cases": {
+    "L8": "cases/thermal_stratified_L8",
+    "L10": "cases/thermal_stratified_L10",
+    "L12": "cases/thermal_stratified_L12"
+  },
+  "description": "Coil inlet and outlet temperatures for three stratified-pool cases.",
+  "data": "Shared complete normal-main CSV exports; no new simulation or reduced dataset.",
+  "plot": {
+    "title": "Coil inlet and outlet temperatures",
+    "title_location": "center",
+    "colors": {
+      "8 m": "#17668a",
+      "10 m": "#b44927",
+      "12 m": "#218b79"
+    },
+    "inlet": "solid",
+    "outlet": "dashed",
+    "legend": "lower right, two columns"
+  },
+  "reference": {
+    "supplied_csv_sha256": "90a031f7cf7cd0d739d9d4cc2ce9927fac7479aa7d0d521d52fa7418ac2f3ad2",
+    "note": "Supplied inlet/outlet columns checked against saved full results within 1e-8 Celsius."
+  },
+  "approved_preview_sha256": "75ccdfcaa5e17b07f8cba1d6bca8732c675ee6e3781ac49b8c6372b6ddd83ca2"
+}

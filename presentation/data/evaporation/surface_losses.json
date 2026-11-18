@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "approved_cases": {
+    "stratified": "cases/thermal_stratified_L10"
+  },
+  "length_m": 10.0,
+  "source": "Shared complete normal-main CSV exports; no new simulation or reduced dataset.",
+  "definitions": {
+    "evaporation": "m_dot_ev * (h_v - h_s) = Q_v - m_dot_ev * h_surface_layer",
+    "convection": "Q_conv_W",
+    "radiation": "Q_rad_W",
+    "coil_to_pool": "Q_p_W",
+    "pool_heating": "Q_p - evaporation_cooling - Q_conv - Q_rad = d(E_pool)/dt + m_dot_ev*h_s",
+    "circuit_and_wall_heating": "Q_H - Q_p = d(E_circuit + E_wall)/dt; total storage in circulating fluid and tube metal, not metal alone"
+  },
+  "interpretation": "Pool heating uses the same latent/sensible split as the supplied energy-partition bar. It is not d(E_pool)/dt for the shrinking water inventory and is not another atmospheric loss.",
+  "rendering": "Positive pool-heating gap: light blue forward hatching. Positive heater-minus-coil gap: light gray reverse hatching. No clipping of physical power curves; negative storage is not hatched.",
+  "checks": {
+    "final_gap_kW": 2.3812342620090132,
+    "minimum_gap_kW": -0.4012530376342864,
+    "preview_sha256": "281949c4d2e10778be3135cb82fde5bdc48f707261d2c860a327edd880a12631"
+  },
+  "available_lengths_m": [
+    8,
+    10,
+    12
+  ],
+  "shared_cases_by_length": {
+    "8": "cases/thermal_stratified_L8",
+    "10": "cases/thermal_stratified_L10",
+    "12": "cases/thermal_stratified_L12"
+  },
+  "circuit_wall_checks_by_length_m": {
+    "8": {
+      "heater_power_kW": 50.0,
+      "circuit_wall_initial_power_kW": 50.0,
+      "circuit_wall_final_power_kW": 0.02480351697310823,
+      "circuit_wall_minimum_power_kW": 0.02480351697310823,
+      "png_sha256": "48ccdb5aaf9626dd691fa7bc4649ba609346e8e925d37de1f7e7d6028dc82961"
+    },
+    "10": {
+      "heater_power_kW": 50.0,
+      "circuit_wall_initial_power_kW": 50.0,
+      "circuit_wall_final_power_kW": 0.02966911142815576,
+      "circuit_wall_minimum_power_kW": 0.02966911142815576,
+      "png_sha256": "281949c4d2e10778be3135cb82fde5bdc48f707261d2c860a327edd880a12631"
+    },
+    "12": {
+      "heater_power_kW": 50.0,
+      "circuit_wall_initial_power_kW": 50.0,
+      "circuit_wall_final_power_kW": 0.033397275828441764,
+      "circuit_wall_minimum_power_kW": 0.033397275828441764,
+      "png_sha256": "bcc5a906adb08ad8cbfad08fcde603bc333bd81e70efe9679a19426edea27742"
+    }
+  }
+}

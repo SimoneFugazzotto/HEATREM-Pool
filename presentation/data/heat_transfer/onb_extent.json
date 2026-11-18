@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "approved_cases": {
+    "L8": "cases/thermal_stratified_L8",
+    "L10": "cases/thermal_stratified_L10",
+    "L12": "cases/thermal_stratified_L12"
+  },
+  "quantity": "100 * onb_length_m / L; fraction of the coil length whose cells have ONB active.",
+  "source": "Existing complete main CSVs, checked at every saved time against the original ONB cell flags in full run arrays. No new simulations.",
+  "representation": "Linear segments between saved samples, no smoothing. Cell activation quantizes active length; output sampling is 120 seconds.",
+  "final_fraction_percent": {
+    "L8": 42.50000000000001,
+    "L10": 30.0,
+    "L12": 22.5
+  },
+  "approved_preview_sha256": "b42ceed733cc43c5959ba616f052680a2b049ac3f618c4e1e0d2ceb59427f6ae"
+}

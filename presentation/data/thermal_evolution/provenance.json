@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "description": "Approved pool temperatures and vertical profiles for L = 8, 10 and 12 m.",
+  "origin": "Previously saved English-model stratified_L10 and uniform_L10 runs; no new eight-hour simulations executed during figure approval.",
+  "model_sha256": {
+    "config.py": "f94afd3fce4955331f5d1f23a41f3817e80c99dff33edf09b9d5e0adf14bb11e",
+    "solver.py": "44514541ba74c657eb781d7bfe26010ec004ecd1ff1c1b88440af27e28b734f2",
+    "pool.py": "d9537ae9c7dc80a7d66a9f4f597f8cce90ab084bb900b2bae3c0f9300baf5bbb",
+    "correlations.py": "c4b2346f0dd54cc98d81a9b03ca02bee7d2b54911c175ce37ff783474eba63e8"
+  },
+  "input_status": "Recipe reconstructed from the matching model configuration and campaign script, which overrides only pool_model and supplies L. Original runs did not save a per-run input/environment manifest.",
+  "case_file": "cases/thermal_evolution.json",
+  "columns": {
+    "time_h": "time_s / 3600",
+    "T_surface_layer_C": "stratified T_s_C",
+    "T_mean_pool_C": "stratified T_p_C, computed from mass-weighted specific enthalpy",
+    "T_bottom_layer_C": "stratified T_layers_C[0]",
+    "T_uniform_pool_C": "uniform T_p_C"
+  },
+  "interpretation": "Surface and tube layers are distinct volumes constrained to a common temperature by conservative mixing of unstable contiguous layers. Uniform pool is a separate simulation.",
+  "sources": {
+    "thermal_stratified_L8": {
+      "npz_filename": "stratified_L8.npz",
+      "npz_sha256": "36e3bc38833cb2df74131ddf8f1a7f5cc4344672e6679ab0eb63749be21dd997",
+      "metadata": {
+        "L": 8.0,
+        "pool_model": "stratified",
+        "tube_layer_index": 4,
+        "n_evaluations": 88275,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation",
+          "ONB active: PRHR retained; bubble transport and mixing are not modeled"
+        ]
+      }
+    },
+    "thermal_uniform_L8": {
+      "npz_filename": "uniform_L8.npz",
+      "npz_sha256": "1f0e8647f9660f3d49fdfa672e8b2ad2e98d039c0a2c07c142c390fc7979020f",
+      "metadata": {
+        "L": 8.0,
+        "pool_model": "uniform",
+        "tube_layer_index": 0,
+        "n_evaluations": 18950,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation"
+        ]
+      }
+    },
+    "thermal_stratified_L10": {
+      "npz_filename": "stratified_L10.npz",
+      "npz_sha256": "b989c9a86091bac70114e8b30aaa9385ca2ef2491c50f4201cec47fe90ef3fc2",
+      "metadata": {
+        "L": 10.0,
+        "pool_model": "stratified",
+        "tube_layer_index": 4,
+        "n_evaluations": 70964,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation",
+          "ONB active: PRHR retained; bubble transport and mixing are not modeled"
+        ]
+      }
+    },
+    "thermal_uniform_L10": {
+      "npz_filename": "uniform_L10.npz",
+      "npz_sha256": "c7da0ef6fa36d6b122e27b516b7760e31ed80a970631c583e239f39e1a77981f",
+      "metadata": {
+        "L": 10.0,
+        "pool_model": "uniform",
+        "tube_layer_index": 0,
+        "n_evaluations": 22885,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation"
+        ]
+      }
+    },
+    "thermal_stratified_L12": {
+      "npz_filename": "stratified_L12.npz",
+      "npz_sha256": "71e808edbe077d8883e12bed28bc9405bc8d3f2d3661fabf2854befd4551932b",
+      "metadata": {
+        "L": 12.0,
+        "pool_model": "stratified",
+        "tube_layer_index": 4,
+        "n_evaluations": 67490,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation",
+          "ONB active: PRHR retained; bubble transport and mixing are not modeled"
+        ]
+      }
+    },
+    "thermal_uniform_L12": {
+      "npz_filename": "uniform_L12.npz",
+      "npz_sha256": "96d23b4431f6af7101a6fbd1457b8578523e75cd66e15aa841cbed5186d848e9",
+      "metadata": {
+        "L": 12.0,
+        "pool_model": "uniform",
+        "tube_layer_index": 0,
+        "n_evaluations": 23374,
+        "mixed_convection_model": "combined",
+        "u_m_s": 0.0,
+        "event": "DURATION_COMPLETED",
+        "warnings": [
+          "Reynolds transition: Gnielinski 2013 interpolation"
+        ]
+      }
+    }
+  },
+  "checks": {
+    "thermal_stratified_L8": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 5.002220859751105e-12,
+      "max_energy_residual_J": 1.73225998878479e-06
+    },
+    "thermal_uniform_L8": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 3.637978807091713e-12,
+      "max_energy_residual_J": 877.6292570158839
+    },
+    "thermal_stratified_L10": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 8.640199666842818e-12,
+      "max_energy_residual_J": 2.652406692504883e-06
+    },
+    "thermal_uniform_L10": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 5.002220859751105e-12,
+      "max_energy_residual_J": 683.3028103858232
+    },
+    "thermal_stratified_L12": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 4.092726157978177e-12,
+      "max_energy_residual_J": 3.2782554626464844e-06
+    },
+    "thermal_uniform_L12": {
+      "final_time_s": 28800.0,
+      "samples": 241,
+      "max_mass_residual_kg": 3.637978807091713e-12,
+      "max_energy_residual_J": 565.7831051722169
+    }
+  },
+  "datasets": {
+    "pool_temperatures_L8.csv": "a3d44580d30918294754d310f49854d0913c94a42c76d1abec31a26199eea802",
+    "vertical_profiles_L8.csv": "1305ca0a2a5fd45b8d7824af6761695ae2ac205f32bc5f4938a2037ee0f39ca8",
+    "pool_temperatures_L10.csv": "b42dcf0e42049e458f2090f49f80f23c1f354768e127a47475c087dcc5fc599b",
+    "vertical_profiles_L10.csv": "d59b202edb6bc65a0b688d1611b6b924ea742b4a2dde249d26091f3aaa68bc14",
+    "pool_temperatures_L12.csv": "9dbfcad96b55bb4a8d8782ce3add974bb6f606cfe07eeffe1f2645cbec805309",
+    "vertical_profiles_L12.csv": "d2e7ed83da6e8e83a899eb60a4f34bedfa1e62ac4b1bb8c7b9509824cb5566da"
+  },
+  "approved_main_csv_cases": {
+    "thermal_stratified_L8": "cases/thermal_stratified_L8",
+    "thermal_uniform_L8": "cases/thermal_uniform_L8",
+    "thermal_stratified_L10": "cases/thermal_stratified_L10",
+    "thermal_uniform_L10": "cases/thermal_uniform_L10",
+    "thermal_stratified_L12": "cases/thermal_stratified_L12",
+    "thermal_uniform_L12": "cases/thermal_uniform_L12"
+  },
+  "legacy_reduced_data": "Old per-figure CSVs retained for traceability only; approved builds now read the shared main CSV exports under data/cases."
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "case_name": "thermal_stratified_L8",
+  "length_m": 8.0,
+  "input_sha256": "a14ec92f383aa7af603c9d4d4aec1b81cf84ecee463dd0aee1c107df3424556c",
+  "csv_sha256": {
+    "final_coil_profile_L8m.csv": "596beede6005c28e62a372bb6ef6367a7c2b215e440764e18778c44799691e08",
+    "final_pool_profile_L8m.csv": "2e33f13c7ac25ffc724291ced7dd0ba9d42bd8245b0067ac67c0a2f7ab9caeba",
+    "interfaces_L8m.csv": "5f58bf0165fa3578df806d0b39769bf5f0210e87b14269cdab82f2c373e4effb",
+    "layers_L8m.csv": "78426a1a13e63def7d807b6ede759800e9a38a94a7fe669131ce3e8861740993",
+    "transient_L8m.csv": "913445346ae94a1b43426bff66dc0fa1f369d9bc75643d9ad5e1ff6f40f03c36"
+  },
+  "main_exporter_sha256": "fd6d1bb7f3fce2f77d88892f3fbc95d2f509ca12c2dd805e2574cea690cf132a",
+  "model_sha256": {
+    "config.py": "f94afd3fce4955331f5d1f23a41f3817e80c99dff33edf09b9d5e0adf14bb11e",
+    "solver.py": "44514541ba74c657eb781d7bfe26010ec004ecd1ff1c1b88440af27e28b734f2",
+    "pool.py": "d9537ae9c7dc80a7d66a9f4f597f8cce90ab084bb900b2bae3c0f9300baf5bbb",
+    "correlations.py": "c4b2346f0dd54cc98d81a9b03ca02bee7d2b54911c175ce37ff783474eba63e8"
+  },
+  "origin": {
+    "filename": "stratified_L8.npz",
+    "sha256": "36e3bc38833cb2df74131ddf8f1a7f5cc4344672e6679ab0eb63749be21dd997",
+    "metadata": {
+      "L": 8.0,
+      "pool_model": "stratified",
+      "tube_layer_index": 4,
+      "n_evaluations": 88275,
+      "mixed_convection_model": "combined",
+      "u_m_s": 0.0,
+      "event": "DURATION_COMPLETED",
+      "warnings": [
+        "Reynolds transition: Gnielinski 2013 interpolation",
+        "ONB active: PRHR retained; bubble transport and mixing are not modeled"
+      ]
+    },
+    "input_provenance": "Reconstructed from matching source configuration and campaign pool_model override; original per-run manifest/environment unavailable"
+  },
+  "note": "Exported from previously saved complete arrays; no new simulation."
+}

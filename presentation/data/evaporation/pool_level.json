@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "approved_cases": {
+    "L8": "cases/thermal_stratified_L8",
+    "L10": "cases/thermal_stratified_L10",
+    "L12": "cases/thermal_stratified_L12",
+    "uniform": "cases/thermal_uniform_L10"
+  },
+  "description": "Water level versus time: stratified 8/10/12 m and uniform 10 m.",
+  "quantity": "H_m multiplied by 100; checked against z_faces_m[-1] reconstructed from the main layer CSV.",
+  "interpretation": "Height above pool floor, accounting for variable water mass, temperature-dependent density and displaced tube volume; not evaporation-only level loss.",
+  "source": "Existing complete shared main CSVs. No new simulations, derived CSV duplication or resampling.",
+  "final_level_cm": {
+    "L8": 26.80401114051516,
+    "L10": 26.787003297356776,
+    "L12": 26.77499250436004,
+    "uniform": 26.994709921339826
+  },
+  "approved_preview_sha256": "c6423949c8bc844a192bc4d23babb9e50e51e7a176f1bb2df8d8babdaa34cbbd"
+}

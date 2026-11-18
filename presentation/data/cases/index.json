@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "cases": {
+    "thermal_stratified_L8": "cases/thermal_stratified_L8",
+    "thermal_uniform_L8": "cases/thermal_uniform_L8",
+    "thermal_stratified_L10": "cases/thermal_stratified_L10",
+    "thermal_uniform_L10": "cases/thermal_uniform_L10",
+    "thermal_stratified_L12": "cases/thermal_stratified_L12",
+    "thermal_uniform_L12": "cases/thermal_uniform_L12",
+    "verification_coarse": "cases/verification_coarse",
+    "verification_fine": "cases/verification_fine",
+    "verification_finest": "cases/verification_finest",
+    "verification_base": "cases/thermal_stratified_L8"
+  },
+  "deferred": {
+    "verification_dt15": "Complete export unavailable; legacy approved reduced data retained",
+    "verification_dt7p5": "Complete export unavailable; legacy approved reduced data retained"
+  }
+}

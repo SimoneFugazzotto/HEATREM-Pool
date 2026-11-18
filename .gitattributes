@@ -4,3 +4,7 @@
 *.txt text eol=lf
 *.ini text eol=lf
 *.bat text eol=crlf
+
+# Preserve byte-level hashes of approved presentation datasets and assets.
+/presentation/data/** -text
+/presentation/assets/** -text

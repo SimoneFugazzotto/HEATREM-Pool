@@ -8,6 +8,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
 from solver import simulate
+from heatrem_style import PLOT_STYLE
+from run_plots import draw as draw_run_plots
 
 # Separate mixed-convection options and wind speeds to preserve comparisons.
 CASE = f'{config.mixed_convection_model}_wind{config.u_m_s:g}ms'.replace('.', 'p')
@@ -99,74 +101,14 @@ def export(r, folder=RESULTS/'csv'):
 
 
 def plots(runs, folder=RESULTS/'images'):
-    """Compare coil lengths and plot temperatures along each tube."""
-    folder.mkdir(parents=True, exist_ok=True)
-    # One plot per quantity, with coil lengths overlaid.
-    for key, scale, label, name in [
-        ('T_p_C', 1, 'Pool mean enthalpy temperature [°C]', 'pool_temperature'),
-        ('T_s_C', 1, 'Water-surface temperature [°C]', 'surface_temperature'),
-        ('Q_p_W', 0.001, 'Heat rate into the pool [kW]', 'pool_power'),
-        ('Q_w_storage_W', 0.001, 'Wall thermal storage rate [kW]', 'wall_storage'),
-        ('Q_conv_W', 0.001, 'Outgoing convective power [kW]', 'surface_convection'),
-        ('Q_rad_W', 0.001, 'Outgoing radiative power [kW]', 'surface_radiation'),
-        ('M_ev_kg', 1, 'Evaporated mass [kg]', 'evaporated_mass'),
-        ('H_m', 100, 'Pool water level [cm]', 'pool_level'),
-        ('onb_length_m', 1, 'Length in subcooled boiling [m]', 'onb_length'),
-        ('R_E_J', 1, 'Energy-balance residual [J]', 'energy_balance')]:
-        fig, ax = plt.subplots(figsize=(9, 5))
-        for r in runs:
-            ax.plot(r['time_s']/3600, r[key]*scale, label=f'L = {r["L"]:g} m')
-            if r['event'] != 'DURATION_COMPLETED':
-                # The X distinguishes a terminal event from completion of the requested duration.
-                ax.plot(r['time_s'][-1]/3600, r[key][-1]*scale, 'x', ms=9)
-        ax.set(xlabel='Time [h]', ylabel=label)
-        ax.grid(alpha=0.25)
-        ax.legend()
-        fig.tight_layout()
-        fig.savefig(folder/f'{name}.png', dpi=160)
-        plt.close(fig)
-    for r in runs:
-        fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
-        for key, label in [('inlet_C', 'Coil inlet'),
-                              ('outlet_C', 'Coil outlet'), ('T_p_C', 'Pool')]:
-            axes[0].plot(r['time_s']/3600, r[key], label=label)
-        for key, label in [('T_coil_C', 'Fluid'),
-                              ('T_w_i_C', 'Inner wall'),
-                              ('T_w_o_C', 'Outer wall')]:
-            axes[1].plot(r['x_m'], r[key][:, -1], label=label)
-        axes[0].set(xlabel='Time [h]', ylabel='Temperature [°C]')
-        axes[1].set(xlabel='Coil coordinate [m]', ylabel='Final temperature [°C]')
-        for ax in axes:
-            ax.grid(alpha=0.25)
-            ax.legend()
-        fig.suptitle(f'L = {r["L"]:g} m — {r["event"]}')
-        fig.tight_layout()
-        fig.savefig(folder/f'coil_L{r["L"]:g}m.png', dpi=160)
-        plt.close(fig)
-    for r in runs:
-        fig, axes = plt.subplots(1,2,figsize=(12,4.5))
-        for values, label in [(r['T_p_C'],'Enthalpy mean'),
-                              (r['T_s_C'],'Surface'),
-                              (r['T_b_C'],'Tube band'),
-                              (r['T_layers_C'][0],'Bottom layer')]:
-            axes[0].plot(r['time_s']/3600,values,label=label)
-        for j in np.unique(np.linspace(0,len(r['time_s'])-1,5,dtype=int)):
-            z=(r['z_faces_m'][:-1,j]+r['z_faces_m'][1:,j])/2
-            # Values are volume averages: draw the full height of each cell up to
-            # the surface, including cases with only one volume above the tube band.
-            line,=axes[1].plot(np.repeat(r['T_layers_C'][:,j],2),
-                               np.repeat(r['z_faces_m'][:,j],2)[1:-1]*100,
-                               label=f'{r["time_s"][j]/3600:.2f} h')
-            axes[1].plot(r['T_layers_C'][:,j],z*100,'o',ms=3,color=line.get_color())
-        axes[0].set(xlabel='Time [h]',ylabel='Water temperature [°C]')
-        axes[1].set(xlabel='Water temperature [°C]',ylabel='Elevation above floor [cm]')
-        for ax in axes:
-            ax.grid(alpha=.25)
-            ax.legend()
-        fig.suptitle(f'Pool {r["pool_model"]} — L = {r["L"]:g} m')
-        fig.tight_layout()
-        fig.savefig(folder/f'layers_L{r["L"]:g}m.png',dpi=160)
-        plt.close(fig)
+    """Draw ordinary run results with the shared HEATREM palette."""
+    with plt.rc_context(PLOT_STYLE):
+        _plots(runs, folder)
+
+
+def _plots(runs, folder):
+    """Draw supplied ordinary results; never calculate additional cases."""
+    draw_run_plots(runs, folder, config)
 
 
 def main():

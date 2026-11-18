@@ -1,0 +1,972 @@
+{
+  "schema_version": 1,
+  "title": "HEATREM presentation",
+  "figures": {
+    "time_step_refinement": {
+      "module": "time_step_refinement",
+      "case_file": "verification.json",
+      "runs": {
+        "dt30": "verification_base",
+        "dt15": "verification_dt15",
+        "dt7p5": "verification_dt7p5"
+      },
+      "approved_data": "verification/time_step_runs.csv",
+      "approved_data_sha256": "b03e13ce658c94d5c66b606060529ab06e1c7b555d10a75a96f7cd557b4e27bc",
+      "provenance": "verification/provenance.json",
+      "approved_assets": {
+        "png": {
+          "path": "verification/time_step_refinement.png",
+          "sha256": "d8561f3987557bb872f1a0c8452ff71ff0d1849c460c64700137e817c090152f"
+        },
+        "svg": {
+          "path": "verification/time_step_refinement.svg",
+          "sha256": "12f04ac3024c3196ba07c29fa2ab41af053dc4abfff11932f1e756ae98d5b3cb"
+        }
+      },
+      "plot": {
+        "study": "time",
+        "comparator": null,
+        "cases": [
+          {
+            "name": "dt30",
+            "label": "30 s",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 4,
+              "N_u": 1,
+              "dt_strat_max_s": 30.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 12,
+              "N_s": 40,
+              "N_r": 12,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 30.0
+            }
+          },
+          {
+            "name": "dt15",
+            "label": "15 s",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 4,
+              "N_u": 1,
+              "dt_strat_max_s": 15.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 12,
+              "N_s": 40,
+              "N_r": 12,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 15.0
+            }
+          },
+          {
+            "name": "dt7p5",
+            "label": "7.5 s",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 4,
+              "N_u": 1,
+              "dt_strat_max_s": 7.5,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 12,
+              "N_s": 40,
+              "N_r": 12,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 7.5
+            }
+          }
+        ]
+      },
+      "data_status": "Legacy reduced approved CSV retained; complete 15 s and 7.5 s exports deferred by user."
+    },
+    "grid_refinement": {
+      "module": "grid_refinement",
+      "case_file": "verification.json",
+      "runs": {
+        "coarse": "verification_coarse",
+        "medium": "verification_base",
+        "fine": "verification_fine",
+        "finest": "verification_finest"
+      },
+      "provenance": "verification/provenance.json",
+      "approved_assets": {
+        "png": {
+          "path": "verification/grid_refinement.png",
+          "sha256": "e8cb074a625d3e9682055a2ebb9bbe5f897dd15fda02d460784838fdade38c89"
+        },
+        "svg": {
+          "path": "verification/grid_refinement.svg",
+          "sha256": "bc44ebe3995b97d6024c54550244b939f224c26b0a70c9d9af2db8e3ba08eda1"
+        }
+      },
+      "plot": {
+        "study": "grid",
+        "comparator": "finest",
+        "cases": [
+          {
+            "name": "coarse",
+            "label": "Coarse (6/20/6)",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 4,
+              "N_u": 1,
+              "dt_strat_max_s": 30.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 6,
+              "N_s": 20,
+              "N_r": 6,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 30.0
+            }
+          },
+          {
+            "name": "medium",
+            "label": "Medium (12/40/12)",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 4,
+              "N_u": 1,
+              "dt_strat_max_s": 30.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 12,
+              "N_s": 40,
+              "N_r": 12,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 30.0
+            }
+          },
+          {
+            "name": "fine",
+            "label": "Fine (24/80/24)",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 8,
+              "N_u": 2,
+              "dt_strat_max_s": 30.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 24,
+              "N_s": 80,
+              "N_r": 24,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 30.0
+            }
+          },
+          {
+            "name": "finest",
+            "label": "Finest (48/160/48)",
+            "input": {
+              "duration_h": 8.0,
+              "coil_lengths_m": [
+                8.0,
+                10.0,
+                12.0
+              ],
+              "output_interval_s": 120.0,
+              "Q_H_kW": 50.0,
+              "p_c_bar_abs": 80.0,
+              "m_dot_kg_s": 0.1,
+              "T_c0_C": 30.0,
+              "T_ref_C": 30.0,
+              "L_m_m": 15.0,
+              "L_r_m": 14.0,
+              "L_H_m": 1.0,
+              "D_i_m": 0.0525,
+              "D_o_m": 0.0603,
+              "rho_w_kg_m3": 7850.0,
+              "cp_w_J_kgK": 500.0,
+              "k_w_W_mK": 16.0,
+              "b_m": 2.0,
+              "l_m": 4.0,
+              "H_tank_m": 1.0,
+              "H0_m": 0.3,
+              "T_p0_C": 20.0,
+              "z_b_m": 0.05,
+              "pool_model": "stratified",
+              "N_b": 16,
+              "N_u": 4,
+              "dt_strat_max_s": 30.0,
+              "T_a_C": 20.0,
+              "relative_humidity": 0.5,
+              "u_m_s": 0.0,
+              "p_a_Pa": 101325.0,
+              "L_f_m": 4.0,
+              "mixed_convection_model": "combined",
+              "T_r_C": 20.0,
+              "epsilon": 0.96,
+              "C_sf": 0.013,
+              "n_R": 1.0,
+              "pool_saturation_margin_K": 1.0,
+              "N_m": 48,
+              "N_s": 160,
+              "N_r": 48,
+              "property_table_step_C": 0.5,
+              "rtol": 3e-05,
+              "atol_h_Jkg": 0.15,
+              "atol_Tw_K": 0.0001,
+              "dt_max_s": 30.0
+            }
+          }
+        ]
+      },
+      "approved_cases": {
+        "coarse": "cases/verification_coarse",
+        "medium": "cases/thermal_stratified_L8",
+        "fine": "cases/verification_fine",
+        "finest": "cases/verification_finest"
+      }
+    },
+    "pool_temperatures": {
+      "module": "pool_temperatures",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L10",
+        "uniform": "thermal_uniform_L10"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "pool_temperatures",
+      "plot": {
+        "length_m": 10.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/pool_temperatures.png",
+          "sha256": "7571dfdc0b7bfc9a6ec547ebf0401feaa660ba76d1305c448653a5d879381ef1"
+        },
+        "svg": {
+          "path": "thermal_evolution/pool_temperatures.svg",
+          "sha256": "b573dd0e848a3e465820a2af1c285332b2cf102ca9c532d26f1c4290b60b972b"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L10",
+        "uniform": "cases/thermal_uniform_L10"
+      }
+    },
+    "pool_temperatures_L8": {
+      "module": "pool_temperatures",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L8",
+        "uniform": "thermal_uniform_L8"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "pool_temperatures_L8",
+      "plot": {
+        "length_m": 8.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/pool_temperatures_L8.png",
+          "sha256": "6343cfb807e38e56ed304ade48f372b9eb9352355aa6ecc8b9ea4070378ab4ae"
+        },
+        "svg": {
+          "path": "thermal_evolution/pool_temperatures_L8.svg",
+          "sha256": "c6278bfa11b790fd9cee13dce69659caf208fc0d33d4bbe0a0584fb3fddb692e"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L8",
+        "uniform": "cases/thermal_uniform_L8"
+      }
+    },
+    "vertical_profiles_L8": {
+      "module": "vertical_profiles",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L8"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "vertical_profiles_L8",
+      "plot": {
+        "length_m": 8.0,
+        "hours": [
+          1,
+          2,
+          4,
+          6,
+          8
+        ],
+        "tube_layer_cm": [
+          5.0,
+          11.03
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/vertical_profiles_L8.png",
+          "sha256": "88ec6cef0abb5498431ca13f2ad26afc4c7fa1a8832ed1469def3a67f39f2fd0"
+        },
+        "svg": {
+          "path": "thermal_evolution/vertical_profiles_L8.svg",
+          "sha256": "89d85fc655923546713bcf75d1d40bb3f086b1ca14089c4786ac0ba64396fb45"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L8"
+      },
+      "requires_full": true
+    },
+    "vertical_profiles": {
+      "module": "vertical_profiles",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L10"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "vertical_profiles",
+      "plot": {
+        "length_m": 10.0,
+        "hours": [
+          1,
+          2,
+          4,
+          6,
+          8
+        ],
+        "tube_layer_cm": [
+          5.0,
+          11.03
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/vertical_profiles.png",
+          "sha256": "d9146769aed26701d25d22e28db7c29992cd3da3647b9796c62af84e966822e1"
+        },
+        "svg": {
+          "path": "thermal_evolution/vertical_profiles.svg",
+          "sha256": "dc57655359a553f5a84b8111d0a527254769b6e8002d98430c2fdee5a348e149"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L10"
+      },
+      "requires_full": true
+    },
+    "pool_temperatures_L12": {
+      "module": "pool_temperatures",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L12",
+        "uniform": "thermal_uniform_L12"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "pool_temperatures_L12",
+      "plot": {
+        "length_m": 12.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/pool_temperatures_L12.png",
+          "sha256": "55c7053b725c9d0376a5d756cfa7b3054f24d9b78877b5f1772be2b6051aa6e4"
+        },
+        "svg": {
+          "path": "thermal_evolution/pool_temperatures_L12.svg",
+          "sha256": "0cf4c20472d4926fc4a9848cedbb4f7e2bd74b031dab3bc0c51e463390313b06"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L12",
+        "uniform": "cases/thermal_uniform_L12"
+      }
+    },
+    "vertical_profiles_L12": {
+      "module": "vertical_profiles",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L12"
+      },
+      "provenance": "thermal_evolution/provenance.json",
+      "output_stem": "vertical_profiles_L12",
+      "plot": {
+        "length_m": 12.0,
+        "hours": [
+          1,
+          2,
+          4,
+          6,
+          8
+        ],
+        "tube_layer_cm": [
+          5.0,
+          11.03
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "thermal_evolution/vertical_profiles_L12.png",
+          "sha256": "9fbcae5c45ebbbb02fe549ae892ad7d467cc618816e4bc640a15ee133b1b6cc5"
+        },
+        "svg": {
+          "path": "thermal_evolution/vertical_profiles_L12.svg",
+          "sha256": "75a2fedbfae8e9d3ef9ad24b598d3baa5ae81087d760860e72cb5bc76df5bb31"
+        }
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L12"
+      },
+      "requires_full": true
+    },
+    "coil_temperatures": {
+      "module": "coil_temperatures",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "L8": "thermal_stratified_L8",
+        "L10": "thermal_stratified_L10",
+        "L12": "thermal_stratified_L12"
+      },
+      "approved_cases": {
+        "L8": "cases/thermal_stratified_L8",
+        "L10": "cases/thermal_stratified_L10",
+        "L12": "cases/thermal_stratified_L12"
+      },
+      "provenance": "heat_transfer/coil_temperatures.json",
+      "plot": {
+        "lengths_m": [
+          8,
+          10,
+          12
+        ],
+        "colors": [
+          "#17668a",
+          "#b44927",
+          "#218b79"
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "heat_transfer/coil_temperatures.png",
+          "sha256": "75ccdfcaa5e17b07f8cba1d6bca8732c675ee6e3781ac49b8c6372b6ddd83ca2"
+        },
+        "svg": {
+          "path": "heat_transfer/coil_temperatures.svg",
+          "sha256": "74ee06ae11f83e3f608375913300b64e8b958a0e9a4d129294369d641ff92048"
+        }
+      }
+    },
+    "outer_wall_profile": {
+      "module": "outer_wall_profile",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "L8": "thermal_stratified_L8",
+        "L10": "thermal_stratified_L10",
+        "L12": "thermal_stratified_L12"
+      },
+      "approved_cases": {
+        "L8": "cases/thermal_stratified_L8",
+        "L10": "cases/thermal_stratified_L10",
+        "L12": "cases/thermal_stratified_L12"
+      },
+      "provenance": "heat_transfer/outer_wall_profile.json",
+      "plot": {
+        "lengths_m": [
+          8,
+          10,
+          12
+        ],
+        "colors": [
+          "#17668a",
+          "#b44927",
+          "#218b79"
+        ],
+        "reference_length_m": 8
+      },
+      "approved_assets": {
+        "png": {
+          "path": "heat_transfer/outer_wall_profile.png",
+          "sha256": "e624aa478dedc4109fd5f34439c747a1a0c5db3d7ecc150fa901ac66ef725663"
+        },
+        "svg": {
+          "path": "heat_transfer/outer_wall_profile.svg",
+          "sha256": "c37b774b92d677c076a696af753b2e1b4b9655d78c10356169e62972424b1884"
+        }
+      }
+    },
+    "water_evaporation": {
+      "module": "water_evaporation",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "L8": "thermal_stratified_L8",
+        "L10": "thermal_stratified_L10",
+        "L12": "thermal_stratified_L12",
+        "uniform": "thermal_uniform_L10"
+      },
+      "approved_cases": {
+        "L8": "cases/thermal_stratified_L8",
+        "L10": "cases/thermal_stratified_L10",
+        "L12": "cases/thermal_stratified_L12",
+        "uniform": "cases/thermal_uniform_L10"
+      },
+      "provenance": "evaporation/water_evaporation.json",
+      "plot": {
+        "title": "Water evaporation",
+        "left_axis": "Evaporation rate [kg/h], solid",
+        "right_axis": "Evaporated water [kg], dashed",
+        "uniform_reference": "L = 10 m, cumulative mass only, dotted",
+        "lengths_m": [
+          8,
+          10,
+          12
+        ],
+        "colors": [
+          "#17668a",
+          "#b44927",
+          "#218b79"
+        ],
+        "zoom_time_h": [
+          4,
+          4.1
+        ],
+        "rate_zoom_kg_h": [
+          44.65,
+          47.35
+        ],
+        "mass_zoom_kg": [
+          71,
+          80
+        ],
+        "uniform_length_m": 10
+      },
+      "approved_assets": {
+        "png": {
+          "path": "evaporation/water_evaporation.png",
+          "sha256": "7f87a41bf3b724f31afb2c346e5d4e714576073a07a43c38459fbae3ad3cfc7f"
+        },
+        "svg": {
+          "path": "evaporation/water_evaporation.svg",
+          "sha256": "79799102f534401a411449b8bccc8c68e29f6c5b17a746c0db4b2e78285a0cad"
+        }
+      }
+    },
+    "surface_losses": {
+      "module": "surface_losses",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L10"
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L10"
+      },
+      "provenance": "evaporation/surface_losses.json",
+      "plot": {
+        "length_m": 10.0,
+        "heater_power_kW": 50.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "evaporation/surface_losses.png",
+          "sha256": "281949c4d2e10778be3135cb82fde5bdc48f707261d2c860a327edd880a12631"
+        },
+        "svg": {
+          "path": "evaporation/surface_losses.svg",
+          "sha256": "c5b7a317463dee7cb41d8722ac670a281d53612c38cb7912d5bff32c76050bd6"
+        }
+      }
+    },
+    "surface_losses_L8": {
+      "module": "surface_losses",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L8"
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L8"
+      },
+      "provenance": "evaporation/surface_losses.json",
+      "plot": {
+        "length_m": 8.0,
+        "heater_power_kW": 50.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "evaporation/surface_losses_L8.png",
+          "sha256": "48ccdb5aaf9626dd691fa7bc4649ba609346e8e925d37de1f7e7d6028dc82961"
+        },
+        "svg": {
+          "path": "evaporation/surface_losses_L8.svg",
+          "sha256": "a78aaeeaa2dd72c09b660ca11e10878b8b668ac23c15acd843886ef2b271dd1d"
+        }
+      },
+      "output_stem": "surface_losses_L8"
+    },
+    "surface_losses_L12": {
+      "module": "surface_losses",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "stratified": "thermal_stratified_L12"
+      },
+      "approved_cases": {
+        "stratified": "cases/thermal_stratified_L12"
+      },
+      "provenance": "evaporation/surface_losses.json",
+      "plot": {
+        "length_m": 12.0,
+        "heater_power_kW": 50.0
+      },
+      "approved_assets": {
+        "png": {
+          "path": "evaporation/surface_losses_L12.png",
+          "sha256": "bcc5a906adb08ad8cbfad08fcde603bc333bd81e70efe9679a19426edea27742"
+        },
+        "svg": {
+          "path": "evaporation/surface_losses_L12.svg",
+          "sha256": "791deb078698855bf33950989edec5ad98344b5db8208c7dc342fc5d4b17a26d"
+        }
+      },
+      "output_stem": "surface_losses_L12"
+    },
+    "pool_level": {
+      "module": "pool_level",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "L8": "thermal_stratified_L8",
+        "L10": "thermal_stratified_L10",
+        "L12": "thermal_stratified_L12",
+        "uniform": "thermal_uniform_L10"
+      },
+      "approved_cases": {
+        "L8": "cases/thermal_stratified_L8",
+        "L10": "cases/thermal_stratified_L10",
+        "L12": "cases/thermal_stratified_L12",
+        "uniform": "cases/thermal_uniform_L10"
+      },
+      "provenance": "evaporation/pool_level.json",
+      "plot": {
+        "title": "Pool water level",
+        "lengths_m": [
+          8,
+          10,
+          12
+        ],
+        "uniform_length_m": 10,
+        "level_unit": "cm",
+        "time_unit": "h",
+        "ylim_cm": [
+          26.5,
+          30.5
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "evaporation/pool_level.png",
+          "sha256": "c6423949c8bc844a192bc4d23babb9e50e51e7a176f1bb2df8d8babdaa34cbbd"
+        },
+        "svg": {
+          "path": "evaporation/pool_level.svg",
+          "sha256": "72c96c738333aae9482af23d36ca31d9c835440e75ca70837c554707dd481a5a"
+        }
+      }
+    },
+    "onb_extent": {
+      "module": "onb_extent",
+      "case_file": "thermal_evolution.json",
+      "runs": {
+        "L8": "thermal_stratified_L8",
+        "L10": "thermal_stratified_L10",
+        "L12": "thermal_stratified_L12"
+      },
+      "approved_cases": {
+        "L8": "cases/thermal_stratified_L8",
+        "L10": "cases/thermal_stratified_L10",
+        "L12": "cases/thermal_stratified_L12"
+      },
+      "provenance": "heat_transfer/onb_extent.json",
+      "plot": {
+        "title": "ONB active coil length",
+        "lengths_m": [
+          8,
+          10,
+          12
+        ],
+        "quantity": "100 * onb_length_m / L",
+        "time_unit": "h",
+        "ylim_percent": [
+          0,
+          50
+        ]
+      },
+      "approved_assets": {
+        "png": {
+          "path": "heat_transfer/onb_extent.png",
+          "sha256": "b42ceed733cc43c5959ba616f052680a2b049ac3f618c4e1e0d2ceb59427f6ae"
+        },
+        "svg": {
+          "path": "heat_transfer/onb_extent.svg",
+          "sha256": "fe8503f21dd92f3c4c92a6ba7aa0e3e8e578470ccdff542bbd55d4ac4139fa57"
+        }
+      }
+    },
+    "surface_loss_correlations": {
+      "module": "surface_loss_correlations",
+      "case_file": "thermal_evolution.json",
+      "runs": {},
+      "approved_data": "correlations/surface_loss_correlations.json",
+      "approved_data_sha256": "b7a7463875be269bd9bbea5d199c579d9077880d50790dc6aad8f0da5c725ca6",
+      "provenance": "correlations/surface_loss_correlations.json",
+      "plot": {},
+      "approved_assets": {
+        "png": {
+          "path": "correlations/surface_loss_correlations.png",
+          "sha256": "093e51893fd23271cf1761603b9e5021afe5926a29f6fdee7d777c63878fa9b3"
+        },
+        "svg": {
+          "path": "correlations/surface_loss_correlations.svg",
+          "sha256": "8d3cd443beb23399806b19dafcc98e97cdb0e1eb1e725975c0f415ef535e6f01"
+        }
+      }
+    },
+    "wall_to_pool_heat_flux": {
+      "module": "wall_to_pool_heat_flux",
+      "case_file": "thermal_evolution.json",
+      "runs": {},
+      "approved_data": "correlations/wall_to_pool_heat_flux.json",
+      "approved_data_sha256": "3cd07dc19525d28edb150b3b2116fb38005bfeb1b4f308211c8663368a29aa54",
+      "provenance": "correlations/wall_to_pool_heat_flux.json",
+      "plot": {},
+      "approved_assets": {
+        "png": {
+          "path": "correlations/wall_to_pool_heat_flux.png",
+          "sha256": "918ed4b8b9d15118ac0419434f3702762fecc2bab3047baa3f88cee92f97b65d"
+        },
+        "svg": {
+          "path": "correlations/wall_to_pool_heat_flux.svg",
+          "sha256": "943b0af1c1224fb7c8f4acf7951956e3726b96bab2352e3b75c9831aa7dad27e"
+        }
+      }
+    }
+  }
+}

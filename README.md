@@ -72,3 +72,45 @@ original language and schemas. New schemas are documented in
 [english_names.json](docs/review/english_names.json); old datasets are not rewritten.
 The legacy comparison is guarded because its physics predates atmospheric exchange.
 Numerical verification does not constitute experimental validation.
+
+## Reproducible presentation figures
+
+Approved verification data, inputs, PNG/SVG assets and shared figure recipes
+are in [presentation/](presentation/README.md). `python presentation/build.py`
+regenerates figures from approved CSVs without simulations. Only an explicit
+`python presentation/run.py` calculates the required cases; generated runs stay
+under ignored `results/presentation/`. The ordinary `main.py` workflow is unchanged.
+
+## Plot palette
+
+Ordinary `main.py` plots use the shared `heatrem_style.py` palette. The default
+curve order is blue, brick red, teal green, ochre, grey. Reference coil lengths
+8/10/12 m retain blue/red/green even when selected separately or reordered.
+Temperature components use consistent physical roles (surface/pool blue, mean
+or inner wall ochre, bottom or hot inlet red) and line styles. The style applies
+inside plotting only; model inputs, CSV exports and numerical calculations are
+unchanged. Previously saved images keep their original appearance until redrawn.
+
+
+## Ordinary run figures
+
+`main.plots(runs)` uses `run_plots.py` and the common HEATREM palette to draw
+only the results supplied by the normal run. Output remains under the existing
+run-specific `results/.../images/` directory; CSV exports and solver behavior
+are unchanged. Titles are centered and legends placed below the axes.
+
+Alongside the existing diagnostics and combined coil/layer figures, PNG plots
+now include separate pool temperatures and vertical profiles for each coil,
+coil inlet/outlet comparisons, evaporation rate (solid, left) and cumulative
+mass (dashed, right), outer wall profiles with ONB dots, normalized ONB-active
+length, and surface losses versus coil heat with heating bands. Axes use the
+actual case duration and values. Uniform pools get a single temperature curve;
+no uniform reference or refinement simulations are launched automatically.
+
+Surface evaporative cooling subtracts the liquid enthalpy carried away from
+the outgoing vapor enthalpy. Pool heating includes that liquid enthalpy term
+and is not simply the time derivative of the remaining pool enthalpy.
+Circuit and wall heating is heater power minus coil-to-pool power. Hatching
+shows only positive heating contributions; curves retain their signed values.
+Correlation sweeps and refinement campaigns remain explicit presentation or
+verification tools. Existing saved images change only when plots are redrawn.
