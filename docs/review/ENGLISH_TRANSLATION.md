@@ -6,7 +6,7 @@ Reference: Git commit `1a85273e67fe268edf6dbc8eb03d456b2ea96718` from `main`. Th
 
 Operational modules, configuration, comments, docstrings, exceptions, option values, event labels, output fields, CSV/figure names and verification tools now use English. Physical symbols follow the manual, with unit suffixes in executable names. `piscina.py` is now `pool.py`; the Windows launcher is `run_windows.bat`. The manual code references and output dictionary were updated together. See [Code naming](../CODE_NAMING.md) and [public mapping](english_names.json).
 
-No equation, numerical constant, configured input value, branch condition, operation order, tolerance, discretization or integration method was changed. Strict-stop/warn flags remain unimplemented (OQ-03). Historical sources, reference datasets and historical numerical reports were not rewritten. Small label adapters in verification tools preserve references to immutable archived APIs.
+No equation, numerical constant, configured input value, branch condition, operation order, tolerance, discretization or integration method was changed in the translation. The configurable stop/warn behavior requested in OQ-03 was implemented separately. See the [current applicability checks](../model/08-operation-and-verification.md#empirical-validity-and-model-limits). Historical sources, reference datasets and historical numerical reports were not rewritten. Small label adapters in verification tools preserve references to immutable archived APIs.
 
 ## Numerical equivalence
 

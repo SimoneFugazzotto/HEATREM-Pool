@@ -10,6 +10,9 @@ duration_h = 8.0
 coil_lengths_m = (8.0, 10.0, 12.0)
 output_interval_s = 120.0
 
+# Empirical correlation limits: 'warn' extrapolates; 'stop' ends the run.
+correlation_validity = 'stop'
+
 # Secondary circuit
 Q_H_kW = 50.0
 p_c_bar_abs = 80.0

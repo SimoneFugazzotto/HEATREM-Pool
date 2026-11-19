@@ -232,10 +232,11 @@ class Conservation(unittest.TestCase):
         self.assertEqual(len(r.t_events[0]),1)
 
     def test_physical_stops_during_cooling(self):
-        cases=[('SHAH_7_1_C',dict(T_p0_C=7.2,T_a_C=5.,relative_humidity=.1,
-                              T_c0_C=7.2,T_r_C=5.)),
+        cases=[('CORRELATION_VALIDITY_LIMIT: Shah surface water temperature',
+                dict(T_p0_C=7.2,T_a_C=7.,relative_humidity=.1,
+                     T_c0_C=7.2,T_r_C=-10.,correlation_validity='stop')),
               ('SURFACE_CONDENSATION',dict(T_p0_C=20.,T_a_C=30.,relative_humidity=.5,
-                                          T_c0_C=20.,T_r_C=-100.))]
+                                          T_c0_C=20.,T_r_C=-100.,correlation_validity='warn'))]
         for event,change in cases:
             r=simulate(8.,parameters(Q_H_kW=0.,u_m_s=3.,**change))
             self.assertTrue(r['event'].startswith(event))

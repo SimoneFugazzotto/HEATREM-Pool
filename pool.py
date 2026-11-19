@@ -211,7 +211,8 @@ def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capaci
     raise RuntimeError('Mixing did not converge')
 
 
-def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capacities, events, c):
+def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capacities, events, c,
+                     observe_step=None):
     """Advance implicit steps; save solved states without interpolating inversions."""
     end = c.duration_h*3600
     outputs = np.append(np.arange(0, end, c.output_interval_s), end)
@@ -266,6 +267,8 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
                 stop = True
             t += dt
             y = next_state
+            if observe_step is not None:
+                observe_step(t, y)
             nfev += info['nfev']
             steps += 1
             if stop:

@@ -51,8 +51,10 @@ are under `results/stratification/`, separated by layer count, step limit,
 mixed-convection policy and wind speed. New field and file names are English.
 
 `DURATION_COMPLETED` means the requested duration was reached. Other event values
-identify an earlier physical/model boundary. Existing warnings remain active.
-Configurable strict-stop/warn flags are pending [OQ-03](docs/review/OPEN_QUESTIONS.md).
+identify an earlier physical or empirical boundary. Set `correlation_validity`
+in [`config.py`](config.py) to `'warn'` to continue with a textual warning.
+The default, `'stop'`, halts at the first detected range limit. See the
+[checked ranges and model assumptions](docs/model/08-operation-and-verification.md#empirical-validity-and-model-limits).
 
 ## Verification
 

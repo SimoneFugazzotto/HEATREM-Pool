@@ -9,8 +9,14 @@ from scipy.integrate import solve_ivp
 import config
 from correlations import (Table, liquid_water, saturation_temperature, vapor,
                           gnielinski_2013_nusselt, external_heat_transfer, evaporation,
-                          zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer, onb_threshold)
+                          zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer,
+                          onb_threshold, natural_convection_flux, correlation_checks, shah_input_checks,
+                          GNIELINSKI_TRANSITION_RE)
 from pool import prepare_pool, geometry, integrate_layers
+
+
+class CorrelationValidityError(ValueError):
+    """The initial state lies outside a checked empirical range in stop mode."""
 
 
 def validate_input(c, L):
@@ -33,8 +39,10 @@ def validate_input(c, L):
     cells = [c.N_m, c.N_s, c.N_r]
     if any(not isinstance(n, int) or n < 2 for n in cells):
         raise ValueError('Each circuit segment requires at least two integer cells')
-    if not 7.1 <= c.T_p0_C < 94.2 or not 0 < c.relative_humidity < 1:
+    if not math.isfinite(c.T_p0_C) or not 0 <= c.relative_humidity <= 1:
         raise ValueError('Pool temperature or relative humidity outside domain')
+    if getattr(c, 'correlation_validity', 'stop') not in ('warn', 'stop'):
+        raise ValueError('correlation_validity: choose warn or stop')
     if c.Q_H_kW < 0 or c.u_m_s < 0 or c.z_b_m < 0:
         raise ValueError('Power, wind speed and bottom clearance cannot be negative')
     if not 0.001 <= c.C_sf <= 0.1 or not 0.7 <= c.n_R <= 2:
@@ -72,6 +80,7 @@ def simulate(L, c=config):
     Circuit vectors follow supply -> coil -> return.
     Cell powers are in W; wall heat fluxes are in W/m2."""
     validate_input(c, L)
+    strict_validity = getattr(c, 'correlation_validity', 'stop') == 'stop'
 
     # 1. Properties and geometry. Preserve the original IAPWS tabulation.
 
@@ -148,7 +157,7 @@ def simulate(L, c=config):
 
     # Check the initial condition against the evaporation model.
     evaporation(c.T_p0_C, c, area, p_v_a)
-    air_properties = air_property_table(c, p_v_a)
+    air_properties = air_property_table(c, p_v_a, (pool_table.t[0], pool_table.t[-1]))
 
     # Wall radial resistance per unit length [m K/W].
     R_w = math.log(c.D_o_m/c.D_i_m)/(2*math.pi*c.k_w_W_mK)
@@ -184,6 +193,12 @@ def simulate(L, c=config):
         # at exactly identical inputs, without rounding properties.
         return onb_threshold(T, pressure, c.D_o_m, pool_table)
 
+    def coil_flow(T):
+        props = circuit_table.at_t(T)
+        re = 4*c.m_dot_kg_s/(np.pi*c.D_i_m*props['mu'])
+        pr = props['cp']*props['mu']/props['k']
+        return props, re, pr
+
     # 2. Keep fluid-to-wall, radial conduction and wall-to-pool powers distinct.
     def heat_transfer(y, trial=False, assigned_onb_branch=None, assigned_onb_threshold=None):
         """Three cell powers: fluid -> inner wall -> outer wall -> pool.
@@ -197,16 +212,7 @@ def simulate(L, c=config):
         current_water = pool_water(y, trial)
         T_b = float(current_water['T'][pool['tube_index']])
 
-        # Read viscosity, conductivity and specific heat inside the coil.
-        fluid_properties = circuit_table.at_t(T_c[coil_cells])
-
-        # Reynolds number from mass flow and fluid viscosity.
-        re = 4*c.m_dot_kg_s / (
-            np.pi*c.D_i_m*fluid_properties['mu']
-        )
-
-        # Prandtl number from fluid properties.
-        pr = fluid_properties['cp']*fluid_properties['mu']/fluid_properties['k']
+        fluid_properties, re, pr = coil_flow(T_c[coil_cells])
 
         # Internal HTC from Nusselt (Gnielinski and laminar limit) [W/(m2 K)].
         h_i = (
@@ -276,7 +282,7 @@ def simulate(L, c=config):
             current_heat_transfer['T_s'], c, area, p_v_a, solver_trial=True
         )
         atmosphere = atmospheric_heat_transfer(current_heat_transfer['T_s'], c, area, p_v_a,
-                                    m_dot_ev, air_properties, solver_trial=True)
+                                               m_dot_ev, air_properties)
         # d(M*h)/dt = Q_p - Q_conv - Q_rad - m_dot_ev*h_v.
         # dM/dt = -m_dot_ev: separate h*dM/dt from M*dh/dt.
 
@@ -335,14 +341,9 @@ def simulate(L, c=config):
         return float(circuit_table.h[-1])-max(y[:n_circuit])
 
 
-    # Stop at 94.2 C; do not extrapolate Shah beyond this temperature.
-    def shah_limit(t, y):
-        return pool_table.h_from_t(94.2)-y[pool_enthalpy_indices][-1]
-
-
-    # Wind or cold air can cool the pool to the lower temperature boundary.
-    def shah_lower_limit(t, y):
-        return float(np.min(y[pool_enthalpy_indices]))-pool_table.h_from_t(7.1)
+    def liquid_table_lower_limit(t, y):
+        return min(float(np.min(y[:n_circuit])-circuit_table.h[0]),
+                   float(np.min(y[pool_enthalpy_indices])-pool_table.h[0]))
 
 
     # Stop before a surface-condensation model would be required.
@@ -360,12 +361,32 @@ def simulate(L, c=config):
     def tube_uncovering(t, y):
         return pool_water(y, True)['H']-(c.z_b_m+c.D_o_m)
 
-    events = [saturation_limit, internal_limit, shah_limit, rim, tube_uncovering,
-              shah_lower_limit, condensation_limit]
+    events = [saturation_limit, internal_limit, rim, tube_uncovering,
+              liquid_table_lower_limit, condensation_limit]
     names = ['POOL_APPROACHING_SATURATED_BOILING: NOT_IMPLEMENTED',
-            'INTERNAL_FLUID_APPROACHING_SATURATION', 'SHAH_94_2_C: VALIDITY_LIMIT',
-            'POOL_RIM: OVERFLOW_NOT_MODELED', 'TUBE_UNCOVERED',
-            'SHAH_7_1_C: VALIDITY_LIMIT', 'SURFACE_CONDENSATION: NOT_MODELED']
+             'INTERNAL_FLUID_APPROACHING_SATURATION', 'POOL_RIM: OVERFLOW_NOT_MODELED',
+             'TUBE_UNCOVERED', 'LIQUID_PROPERTY_TABLE_LOWER_LIMIT',
+             'SURFACE_CONDENSATION: NOT_MODELED']
+
+    def state_checks(y):
+        T_c = circuit_table.at_h(y[coil_cells], solver_trial=True)
+        _, re, pr = coil_flow(T_c)
+        T = pool_water(y, True)['T']
+        _, _, ra, _ = natural_convection_flux(y[outer_wall_indices], T[pool['tube_index']],
+                                               c.D_o_m, pool_table)
+        T_s = float(T[-1])
+        # Dimensionless numbers are independent of the Ackermann correction.
+        atmosphere = atmospheric_heat_transfer(T_s, c, area, p_v_a, 0.0, air_properties)
+        return correlation_checks(T_s, re, pr, ra, atmosphere)
+
+    validity_tolerance = 1e-10  # inclusive published bounds, with round-off allowance
+
+    def correlation_limit(t, y):
+        return min(check.margin for check in state_checks(y)) + validity_tolerance
+
+    if strict_validity:
+        events.append(correlation_limit)
+        names.append('CORRELATION_VALIDITY_LIMIT')
 
     # Every event stops integration when its margin crosses zero downwards.
     for event in events:
@@ -380,6 +401,25 @@ def simulate(L, c=config):
                           np.full(n_layers, h_pool0),
                           [M_p0, 0.0, 0.0, 0.0, 0.0], np.full(2*N_s, c.T_p0_C)))
 
+    if saturation_limit(0, y0) < 0:
+        raise ValueError('Initial pool temperature exceeds the liquid-model saturation margin')
+
+    validity_warnings = {}
+
+    def report_checks(t, checks):
+        for check in checks:
+            if check.margin < -validity_tolerance:
+                message = f'{check.describe()} at t={t:.6g} s'
+                if strict_validity:
+                    raise CorrelationValidityError(f'CORRELATION_VALIDITY_LIMIT: {message}')
+                validity_warnings.setdefault(check.quantity, f'{message}; extrapolating')
+
+    def observe_step(t, y):
+        report_checks(t, state_checks(y))
+
+    report_checks(0, shah_input_checks(c, area))
+    observe_step(0, y0)
+
     # Separate absolute tolerances for enthalpies, mass, energy and temperatures.
     atol = np.concatenate((np.full(n_circuit+n_layers, c.atol_h_Jkg), [1e-4, 1e-7, 1e-1, 1e-1, 1e-1],
                             np.full(2*N_s, c.atol_Tw_K)))
@@ -393,6 +433,9 @@ def simulate(L, c=config):
                         events=events, rtol=c.rtol, atol=atol, max_step=c.dt_max_s)
         if not solution.success:
             raise RuntimeError('Integration failed: '+solution.message)
+        if not strict_validity:
+            for t, state in zip(solution.t[1:], solution.y.T[1:]):
+                observe_step(t, state)
         times = np.append(np.arange(0, end, c.output_interval_s), end)
         times = np.append(times[times < solution.t[-1]-1e-8], solution.t[-1])
         y = solution.sol(times)
@@ -400,7 +443,8 @@ def simulate(L, c=config):
         indices = dict(layers=pool_enthalpy_indices, mass=pool_mass_index,
                       walls=slice(wall_start, wall_start+2*N_s), cumulative=cumulative_indices)
         solution = integrate_layers(sources, y0, pool, indices, masses,
-                                  np.tile(C_w_node, 2), events, c)
+                                  np.tile(C_w_node, 2), events, c,
+                                  observe_step=None if strict_validity else observe_step)
         times, y = solution.t, solution.y
     T_c = circuit_table.at_h(y[:n_circuit])
     geometries = [pool_water(y[:, j]) for j in range(len(times))]
@@ -427,6 +471,9 @@ def simulate(L, c=config):
                + y[vapor_energy_index]+y[convection_energy_index]
                + y[radiation_energy_index])
     event = next((name for name, ts in zip(names, solution.t_events) if len(ts)), 'DURATION_COMPLETED')
+    if event == 'CORRELATION_VALIDITY_LIMIT':
+        limiting_check = min(state_checks(y[:, -1]), key=lambda check: check.margin)
+        event += f': {limiting_check.describe()}'
 
     # 6. Results, conservation audits and diagnostics.
 
@@ -446,19 +493,10 @@ def simulate(L, c=config):
 
     # Record cells above the ONB threshold at each saved time.
     onb_branches = np.array([current_heat_transfer['onb_active'] for current_heat_transfer in data]).T
-    warnings = []
-    if any(a['natural_out_of_range'] for a in atmosphere):
-        warnings.append('Free surface: natural convection outside Rayleigh range; extrapolated values')
-    if any(a['forced_out_of_range'] for a in atmosphere):
-        warnings.append('Free surface: forced convection outside Reynolds/Prandtl range')
-    if c.u_m_s > 8.5:
-        warnings.append('Wind above 8.5 m/s: outside Shah data range reported by ASHRAE')
-    if any(np.any((current_heat_transfer['Re'] > 2300) & (current_heat_transfer['Re'] < 4000)) for current_heat_transfer in data):
+    warnings = list(validity_warnings.values())
+    re_lower, re_upper = GNIELINSKI_TRANSITION_RE
+    if any(np.any((d['Re'] > re_lower) & (d['Re'] < re_upper)) for d in data):
         warnings.append('Reynolds transition: Gnielinski 2013 interpolation')
-    # At t=0 equal wall and pool temperatures give Ra=0 and zero heat transfer.
-    ra_check_start = 1 if times[0] == 0 and np.all(y0[outer_wall_indices] == c.T_p0_C) else 0
-    if any(np.any((current_heat_transfer['Ra'] < 1e-5) | (current_heat_transfer['Ra'] > 1e12)) for current_heat_transfer in data[ra_check_start:]):
-        warnings.append('Churchill-Chu outside Rayleigh range')
 
     # Compare peak local heat flux with Zuber: diagnostic reference only.
     chf = np.array([float(np.max(current_heat_transfer['Q_p']/cell_lengths_m[coil_cells]/(math.pi*c.D_o_m))/

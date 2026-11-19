@@ -2,16 +2,23 @@
 
 Gnielinski 2013: internal tube flow; Churchill-Chu: isolated horizontal cylinder.
 Bergles-Rohsenow: ONB; Rohsenow + PRHR 2022 Eq. 5: subcooled boiling.
-Shah 2023: evaporation from the free surface only, 7.1..94.2 C.
+Shah 2023: evaporation from the free surface only.
 Free surface: natural/forced convection, Ackermann film correction and radiation.
 Sources, assumptions and applicability ranges: docs/model/ and SCAMBI_ATMOSFERICI.md."""
 from dataclasses import dataclass
 from functools import lru_cache
 from types import SimpleNamespace
+from typing import Optional
 import math
 import numpy as np
 from iapws import IAPWS97, IAPWS95
 from iapws.humidAir import Air
+
+
+# ASHRAE Fundamentals (2025), Ch. 6, Table 3.
+SHAH_SURFACE_T_C = (7.1, 94.2)
+GNIELINSKI_TRANSITION_RE = (2300, 4000)
+FORCED_PLATE_TRANSITION_RE = 5e5
 
 
 @lru_cache(maxsize=5000)
@@ -107,7 +114,7 @@ def gnielinski_turbulent_nu(re,pr):
     import numpy as np
     re = np.asarray(re, dtype=float)
     pr = np.asarray(pr, dtype=float)
-    if np.any(re<4000) or np.any(pr<=0):
+    if np.any(re<GNIELINSKI_TRANSITION_RE[1]) or np.any(pr<=0):
         raise ValueError('Turbulent Gnielinski requires Re>=4000')
 
     # Evaluate the Darcy friction factor used by the Gnielinski correlation.
@@ -127,15 +134,16 @@ def gnielinski_2013_nusselt(re,pr,nu_laminar=3.66):
         raise ValueError('Invalid laminar Re/Pr/Nu')
 
     # Evaluate the turbulent endpoint at Re=4000 for the transition interpolation.
-    endpoint=gnielinski_turbulent_nu(np.full(R.shape,4000.0),P)
-    current=gnielinski_turbulent_nu(np.maximum(R,4000.0),P)
+    laminar_end, turbulent_start = GNIELINSKI_TRANSITION_RE
+    endpoint=gnielinski_turbulent_nu(np.full(R.shape,turbulent_start),P)
+    current=gnielinski_turbulent_nu(np.maximum(R,turbulent_start),P)
 
     # The weight increases linearly from zero to one over Re=2300..4000.
-    gamma=np.clip((R-2300)/1700,0,1)
+    gamma=np.clip((R-laminar_end)/(turbulent_start-laminar_end),0,1)
 
     # Select laminar, interpolated or turbulent Nusselt according to Reynolds.
-    return np.where(R<=2300,nu_laminar,
-                    np.where(R>=4000,current,(1-gamma)*nu_laminar+gamma*endpoint))
+    return np.where(R<=laminar_end,nu_laminar,
+                    np.where(R>=turbulent_start,current,(1-gamma)*nu_laminar+gamma*endpoint))
 
 
 @dataclass(frozen=True)
@@ -295,13 +303,9 @@ def external_heat_transfer(T_w_o, T_b, p_Pa, c, table, onset=None, assigned_onb_
 
 def evaporation(T, c, area, p_v_a, solver_trial=False):
     """Return outgoing vapor mass [kg/s] and enthalpy power [W]; no mass from bubbles."""
-    if not solver_trial and not 7.1-1e-8 <= float(T) <= 94.2+1e-8:
-        raise ValueError('Shah outside its temperature domain: 7.1..94.2 C')
-    # Only provisional solver evaluations may cross an event.
-    T_safe = min(max(float(T), 7.1), 94.2) if solver_trial else float(T)
-
     # Vapor enthalpy [J/kg] and surface saturation pressure [Pa].
-    hv, pv = vapor(T_safe)
+    T = float(T)
+    hv, pv = vapor(T)
     p = c.p_a_Pa
     if pv >= p or p_v_a >= p or (not solver_trial and pv < p_v_a-1e-7):
         raise ValueError('Invalid vapor pressure or unmodeled condensation')
@@ -314,7 +318,7 @@ def evaporation(T, c, area, p_v_a, solver_trial=False):
     wa = 0.621945*p_v_a/(p-p_v_a)
 
     # Dry-air-component densities at the surface and in ambient air [kg/m3].
-    rho_s = (p-pv)/(287.05*(T_safe+273.15))
+    rho_s = (p-pv)/(287.05*(T+273.15))
     rho_a = (p-p_v_a)/(287.05*(c.T_a_C+273.15))
 
     # Shah natural-convection evaporation [kg/(m2 h)].
@@ -363,9 +367,20 @@ def moist_air_properties(T_C, p, pv):
                 rho=moist_air_density(T_C, p, pv))
 
 
-def air_property_table(c, p_v_a):
-    """Tabulate gas-film properties as a function of T_s in the Shah domain."""
-    t = np.linspace(7.1, 94.2, max(2, int(np.ceil(87.1/c.property_table_step_C))+1))
+def air_property_table(c, p_v_a, surface_bounds=None):
+    """Tabulate gas-film properties, preserving the grid within Shah's range."""
+    low, high = SHAH_SURFACE_T_C
+    step = c.property_table_step_C
+    t = np.linspace(low, high, int(np.ceil((high-low)/step))+1)
+    if surface_bounds is not None:
+        bottom, top = surface_bounds
+        if bottom < low:
+            t = np.concatenate((np.linspace(bottom, low, int(np.ceil((low-bottom)/step))+1)[:-1], t))
+        if top > high:
+            t = np.concatenate((t, np.linspace(high, top, int(np.ceil((top-high)/step))+1)[1:]))
+        t = np.unique(np.clip(t, bottom, top))
+    else:
+        t = t[t < saturation_temperature(c.p_a_Pa)]
     states = [moist_air_properties((T+c.T_a_C)/2, c.p_a_Pa,
                                 (vapor(float(T))[1]+p_v_a)/2) for T in t]
     return dict(t=t, **{k: np.array([s[k] for s in states])
@@ -395,17 +410,19 @@ def F_A(phi):
 
 def atmospheric_heat_transfer(T, c, area, p_v_a, m_dot_ev, table, solver_trial=False):
     """Sensible and radiative powers [W], positive out of the free surface."""
-    if not solver_trial and not 7.1-1e-8 <= T <= 94.2+1e-8:
-        raise ValueError('Surface outside air-property table: 7.1..94.2 C')
-    T = float(np.clip(T, 7.1, 94.2)) if solver_trial else float(T)
-    props = {k: float(np.interp(T, table['t'], table[k]))
-             for k in ('mu', 'k', 'cp', 'cp_v', 'rho')}
+    T = float(T)
+    p_v_s = vapor(T)[1]
+    if table['t'].size and table['t'][0] <= T <= table['t'][-1]:
+        props = {k: float(np.interp(T, table['t'], table[k]))
+                 for k in ('mu', 'k', 'cp', 'cp_v', 'rho')}
+    else:
+        props = moist_air_properties((T+c.T_a_C)/2, c.p_a_Pa, (p_v_s+p_v_a)/2)
     nu = props['mu']/props['rho']
     alpha = props['k']/(props['rho']*props['cp'])
     pr = nu/alpha
 
     # Buoyancy includes both temperature and air-composition effects.
-    rho_s = moist_air_density(T, c.p_a_Pa, vapor(T)[1])
+    rho_s = moist_air_density(T, c.p_a_Pa, p_v_s)
     rho_a = moist_air_density(c.T_a_C, c.p_a_Pa, p_v_a)
     L_n = area/(2*(c.b_m+c.l_m))
     ra = 9.80665*L_n**3*abs(rho_a-rho_s)/(props['rho']*nu*alpha)
@@ -421,7 +438,8 @@ def atmospheric_heat_transfer(T, c, area, p_v_a, m_dot_ev, table, solver_trial=F
     # Isothermal plate: wind-path length, distinct from A_p/perimeter.
     L_f = c.L_f_m
     re = c.u_m_s*L_f/nu
-    Nu_f = (0.664*math.sqrt(re) if re <= 5e5 else 0.037*re**0.8-871)*pr**(1/3)
+    Nu_f = (0.664*math.sqrt(re) if re <= FORCED_PLATE_TRANSITION_RE
+            else 0.037*re**0.8-871)*pr**(1/3)
     h_f = props['k']*Nu_f/L_f
     h0 = combine_convection(h_n, h_f, c.mixed_convection_model)
 
@@ -436,5 +454,70 @@ def atmospheric_heat_transfer(T, c, area, p_v_a, m_dot_ev, table, solver_trial=F
     return dict(Q_conv=Q_conv, Q_rad=Q_rad,
                 h_n=h_n, h_f=h_f, h0=h0, h=h,
                 phi=phi, F_A=factor, Ra=ra, Re=re, Pr=pr,
+                natural_Ra_range=(ra_min, ra_max),
                 natural_out_of_range=ra > 0 and not ra_min <= ra <= ra_max,
-                forced_out_of_range=re > 0 and (re > 1e8 or not 0.6 <= pr <= 60))
+                forced_out_of_range=any(check.margin < 0 for check in forced_plate_checks(re, pr)))
+
+
+@dataclass(frozen=True)
+class ValidityCheck:
+    quantity: str
+    value: float
+    lower: Optional[float]
+    upper: Optional[float]
+
+    @property
+    def margin(self):
+        """Signed distance scaled by the corresponding bound."""
+        lower = math.inf if self.lower is None else (self.value-self.lower)/max(abs(self.lower), 1e-12)
+        upper = math.inf if self.upper is None else (self.upper-self.value)/max(abs(self.upper), 1e-12)
+        return min(lower, upper)
+
+    def describe(self):
+        if self.lower is None:
+            limit = f'maximum {self.upper:g}'
+        elif self.upper is None:
+            limit = f'minimum {self.lower:g}'
+        else:
+            limit = f'range {self.lower:g} to {self.upper:g}'
+        return f'{self.quantity} = {self.value:.6g} ({limit})'
+
+
+def forced_plate_checks(re, pr):
+    if re > 0:
+        yield ValidityCheck('Forced surface convection Re', re, None, 1e8)
+        yield ValidityCheck('Forced surface convection Pr', pr, 0.6,
+                            60 if re > FORCED_PLATE_TRANSITION_RE else None)
+
+
+def correlation_checks(T_s, re, pr, ra, atmosphere):
+    """Published empirical ranges for the branches used in the current state."""
+    # Incropera et al., Eqs. (8.62) and (8.21); transition uses this same Pr range.
+    turbulent_pr = pr[re > GNIELINSKI_TRANSITION_RE[0]]
+    yield ValidityCheck('Gnielinski Re (maximum cell)', float(np.max(re)), None, 5e6)
+    if turbulent_pr.size:
+        yield ValidityCheck('Gnielinski Pr (minimum cell)', float(np.min(turbulent_pr)), 0.5, None)
+        yield ValidityCheck('Gnielinski Pr (maximum cell)', float(np.max(turbulent_pr)), None, 2000)
+
+    # Churchill and Chu, Eq. (10) and conclusion 3; Incropera et al., Eq. (9.34).
+    # A zero wall-to-water difference gives zero heat flux by definition.
+    active_ra = ra[ra > 0]
+    if active_ra.size:
+        yield ValidityCheck('Churchill–Chu Ra (minimum cell)', float(np.min(active_ra)), 1e-6, None)
+        yield ValidityCheck('Churchill–Chu Ra (maximum cell)', float(np.max(active_ra)), None, 1e12)
+
+    # Incropera et al., Eqs. (9.30)–(9.32) and (7.30)/(7.38).
+    if atmosphere['Ra'] > 0:
+        yield ValidityCheck('Natural surface convection Ra', atmosphere['Ra'], *atmosphere['natural_Ra_range'])
+    yield from forced_plate_checks(atmosphere['Re'], atmosphere['Pr'])
+
+    # ASHRAE Fundamentals (2025), Ch. 6, Table 3: envelope of the data.
+    yield ValidityCheck('Shah surface water temperature [C]', T_s, *SHAH_SURFACE_T_C)
+
+
+def shah_input_checks(c, area):
+    """Time-independent parts of the ASHRAE Table 3 envelope."""
+    yield ValidityCheck('Shah air temperature [C]', c.T_a_C, 6.3, 269)
+    yield ValidityCheck('Shah relative humidity [%]', 100*c.relative_humidity, 0, 98)
+    yield ValidityCheck('Shah wind speed [m/s]', c.u_m_s, 0, 8.5)
+    yield ValidityCheck('Shah free-surface area [m^2]', area, 0.022, 525)

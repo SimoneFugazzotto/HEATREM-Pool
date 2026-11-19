@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import config
 from correlations import (vapor, evaporation, moist_air_properties, moist_air_density,
-                          air_property_table, atmospheric_heat_transfer, combine_convection, F_A)
+                          air_property_table, atmospheric_heat_transfer, combine_convection, F_A,
+                          correlation_checks)
 from solver import simulate, validate_input
 from main import export
 
@@ -126,9 +127,52 @@ class Correlations(unittest.TestCase):
     def test_invalid_input(self):
         for change in [dict(mixed_convection_model='other'), dict(epsilon=1.1),
                          dict(T_r_C=-274), dict(L_f_m=0),
-                         dict(u_m_s=float('nan'))]:
+                         dict(u_m_s=float('nan')), dict(correlation_validity='skip')]:
             with self.assertRaises(ValueError):
                 validate_input(parameters(**change), 8)
+
+    def test_validity_policy_on_accepted_steps(self):
+        for model in ('uniform', 'stratified'):
+            with self.subTest(model=model):
+                c = parameters(pool_model=model, duration_h=0.025, output_interval_s=90,
+                               N_m=3, N_s=4, N_r=3, property_table_step_C=2,
+                               T_p0_C=7.12, T_c0_C=7.12, T_a_C=7, T_r_C=-100,
+                               relative_humidity=0.1, u_m_s=3, Q_H_kW=0,
+                               correlation_validity='warn')
+                warned = simulate(8, c)
+                self.assertEqual(warned['event'], 'DURATION_COMPLETED')
+                self.assertLess(warned['T_s_C'][-1], 7.1)
+                self.assertEqual(sum('Shah surface water temperature' in w for w in warned['warnings']), 1)
+                self.assertTrue(any('extrapolating' in w for w in warned['warnings']))
+
+                c.correlation_validity = 'stop'
+                stopped = simulate(8, c)
+                self.assertIn('CORRELATION_VALIDITY_LIMIT: Shah surface water temperature', stopped['event'])
+                self.assertTrue(0 < stopped['time_s'][-1] < 90)
+                self.assertAlmostEqual(stopped['T_s_C'][-1], 7.1, places=6)
+                self.assertFalse(any('extrapolating' in w for w in stopped['warnings']))
+
+                c.u_m_s = 9
+                del c.correlation_validity
+                with self.assertRaisesRegex(ValueError, r'CORRELATION_VALIDITY_LIMIT: Shah wind speed.*t=0 s'):
+                    simulate(8, c)
+
+    def test_validity_of_active_convection_branches(self):
+        atmosphere = dict(Ra=1e4, natural_Ra_range=(1e4, 1e11), Re=5e5, Pr=61)
+        re = np.array([2300., 4000., 5e6])
+        pr = np.array([0.3, 0.5, 2000.])
+        ra = np.array([0., 1e-6, 1e12])
+        self.assertTrue(all(check.margin >= 0 for check in correlation_checks(94.2, re, pr, ra, atmosphere)))
+
+        re[-1] += 1
+        pr[1] -= 0.01
+        ra[1] /= 10
+        atmosphere.update(Ra=9999., Re=5e5+1)
+        violations = {check.quantity for check in correlation_checks(94.2, re, pr, ra, atmosphere)
+                      if check.margin < 0}
+        self.assertEqual(violations, {'Gnielinski Re (maximum cell)', 'Gnielinski Pr (minimum cell)',
+                                      'Churchill–Chu Ra (minimum cell)', 'Natural surface convection Ra',
+                                      'Forced surface convection Pr'})
 
 
 def check_balances(r, c):
@@ -218,19 +262,19 @@ def transients():
     for name, c in [
         ('wind3', parameters(u_m_s=3, mixed_convection_model='combined')),
         ('wind3_maximum', parameters(u_m_s=3, mixed_convection_model='maximum')),
-        ('lower_limit', parameters(duration_h=8, T_p0_C=7.2, T_a_C=5,
+        ('lower_limit', parameters(duration_h=8, T_p0_C=7.2, T_a_C=7,
                                      relative_humidity=0.1, u_m_s=3,
                                      Q_H_kW=0, T_c0_C=7.2,
-                                     T_r_C=5)),
+                                     T_r_C=-10, correlation_validity='stop')),
         ('condensation', parameters(T_p0_C=20, T_a_C=30, relative_humidity=0.5,
                               u_m_s=3, Q_H_kW=0,
-                              T_c0_C=20, T_r_C=-100))]:
+                              T_c0_C=20, T_r_C=-100, correlation_validity='warn'))]:
         r = simulate(L, c)
         check_balances(r, c)
         export(r, OUT/name/'csv')
         (OUT/name/'input.json').write_text(json.dumps(vars(c), indent=2), encoding='utf-8')
         if name == 'lower_limit':
-            assert r['event'] == 'SHAH_7_1_C: VALIDITY_LIMIT'
+            assert r['event'].startswith('CORRELATION_VALIDITY_LIMIT: Shah surface water temperature')
         elif name == 'condensation':
             assert r['event'] == 'SURFACE_CONDENSATION: NOT_MODELED'
         else:

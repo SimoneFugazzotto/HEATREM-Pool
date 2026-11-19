@@ -7,7 +7,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
-from solver import simulate
+from solver import CorrelationValidityError, simulate
 from heatrem_style import PLOT_STYLE
 from run_plots import draw as draw_run_plots
 
@@ -119,6 +119,7 @@ def main():
     (RESULTS/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
     print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
     print(f'Pool: {getattr(config,"pool_model","uniform")}')
+    print(f'Correlation validity: {config.correlation_validity}')
     # Run an independent simulation for each configured coil length.
     for L in config.coil_lengths_m:
         print(f'L = {L:g} m: simulating {config.duration_h:g} hours...', flush=True)
@@ -142,4 +143,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except CorrelationValidityError as error:
+        raise SystemExit(str(error)) from None

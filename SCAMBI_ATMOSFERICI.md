@@ -121,8 +121,9 @@ Nel residuo globale sommo accumuli del circuito, metallo e M*h_p della piscina,
 sottraggo l'energia del riscaldatore e aggiungo E_vapore + E_conv + E_rad.
 L'energia del vapore e entalpica: non sommo di nuovo il calore latente.
 Gli accumulatori convettivo e radiativo sono integrati da LSODA, non ricavati
-solo con quadratura dei campioni CSV. Gli arresti comprendono anche 7.1 C e
-inizio condensazione; oltre questi limiti il modello non prosegue.
+solo con quadratura dei campioni CSV. L'inizio della condensazione ferma sempre
+il calcolo. `correlation_validity` in `config.py` sceglie se fermarsi ai limiti
+empirici di Shah e delle altre correlazioni, oppure proseguire con un avviso.
 
 Gli output contengono potenze, energie cumulate, portata evaporata, h naturale,
 forzato, combinato e corretto, phi, F, Ra, Re e nome del criterio.
