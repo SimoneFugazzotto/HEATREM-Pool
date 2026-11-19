@@ -63,6 +63,10 @@ R_{w,j}=\frac{\ln(D_o/D_i)}{2\pi k_w\Delta x_j}.
 
 ## 2.3 Water pool, displaced volume and level
 
+![Top and side views of the HEATREM pool and submerged coil, with a tube cross-section and reference dimensions](../figures/HEATREM_geometry.svg)
+
+*Figure 2.2. Reference geometry of the pool, circuit and tube cross-section. The top view locates the supply, return and equivalent heater. The side view shows the initial water level and clearance below the tube. The schematic is not to scale.*
+
 For pool plan area $A_p=b\,l$, initial level $H_0$ and immersed coil length $L$, the modeled tube displacement and initial water mass are
 
 **Equation (2.6)**
