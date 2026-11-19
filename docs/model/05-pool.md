@@ -21,7 +21,13 @@ M_p\frac{dh_p}{dt}=\dot Q_p-\dot Q_{\rm conv}-\dot Q_{\rm rad}-\dot m_{\rm ev}(h
 
 ## 5.2 Stratified vertical control volumes
 
-The pool is divided vertically into finite volumes. In each volume $i$, water has a uniform specific enthalpy $h_i$ [J/kg], temperature $T_i$ and mass $M_i$ [kg]; different volumes can have different temperatures. The tube heats the volume it occupies, while evaporation and atmospheric heat losses act at the surface volume. The energy of each volume changes because of these external sources and transport through its lower and upper faces. Conservation over a time step $\Delta t$ is written with backward Euler as
+The pool is divided vertically into finite volumes. In each volume $i$, water has a uniform specific enthalpy $h_i$ [J/kg], temperature $T_i$ and mass $M_i$ [kg]; different volumes can have different temperatures. The tube heats the volume it occupies, while evaporation and atmospheric heat losses act at the surface volume.
+
+![Vertical pool layers showing the tube band, surface layer and transport through layer interfaces](../figures/HEATREM_stratification.svg)
+
+*Figure 5.1. The tube band receives the coil heat input, the surface layer exchanges heat and mass with the surroundings, and neighboring volumes exchange mass and energy across their shared interfaces.*
+
+The energy of each volume changes because of these external sources and transport through its lower and upper faces. Conservation over a time step $\Delta t$ is written with backward Euler as
 
 **Equation (5.3)**
 

@@ -4,6 +4,10 @@
 
 The modeled flow path is closed: **supply leg (mandata) → submerged coil → return leg → supply leg**. Its segment lengths are $L_m$, $L$ and $L_r$, divided into $N_m$, $N_s$ and $N_r$ control volumes. The respective lengths per cell are $L_m/N_m$, $L/N_s$ and $L_r/N_r$.
 
+![Schematic of the HEATREM circuit, submerged coil, pool and free-surface exchanges](../figures/HEATREM_schema.svg)
+
+*Figure 2.1. The equivalent heater supplies the closed circuit, which transfers heat to the pool through the submerged coil. Evaporation, convection and radiation act at the free surface.*
+
 For cell $j$ with internal diameter $D_i$ and axial length $\Delta x_j$:
 
 **Equation (2.1)**

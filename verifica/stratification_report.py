@@ -83,7 +83,7 @@ def report():
             '- IAPWS geometry closure, internal-flux cancellation and independent Jacobian.',
             '- Stop between outputs and tube uncovering: final state on the valid side of the limit.',
             '', 'Reproduce: `python verifica/stratification.py`; append `--quick` for structural tests only.',
-            'Paper correspondence and model limits: [STRATIFICAZIONE.md](../STRATIFICAZIONE.md).']
+            'Paper correspondence and model limits: [STRATIFICAZIONE.md](../docs/design/STRATIFICAZIONE.md).']
     if 'time_quarter_L8' in results:
         half=results['time_half_L8']
         quarter=results['time_quarter_L8']

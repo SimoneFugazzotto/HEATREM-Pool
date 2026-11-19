@@ -4,7 +4,7 @@ Gnielinski 2013: internal tube flow; Churchill-Chu: isolated horizontal cylinder
 Bergles-Rohsenow: ONB; Rohsenow + PRHR 2022 Eq. 5: subcooled boiling.
 Shah 2023: evaporation from the free surface only.
 Free surface: natural/forced convection, Ackermann film correction and radiation.
-Sources, assumptions and applicability ranges: docs/model/ and SCAMBI_ATMOSFERICI.md."""
+Sources, assumptions and applicability ranges: docs/model/ and docs/design/SCAMBI_ATMOSFERICI.md."""
 from dataclasses import dataclass
 from functools import lru_cache
 from types import SimpleNamespace

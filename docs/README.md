@@ -22,3 +22,10 @@ Reviewer annotations: [Acrobat review ledger](review/ACROBAT_2026-11-16.md).
 
 **Outstanding scientific questions:** [Open questions and required verification](review/OPEN_QUESTIONS.md).
 English-source translation and its numerical equivalence checks: [translation report](review/ENGLISH_TRANSLATION.md).
+
+## Design notes and repository guide
+
+- [Atmospheric exchange](design/SCAMBI_ATMOSFERICI.md)
+- [Implemented stratified pool](design/STRATIFICAZIONE.md)
+- Historical stratification studies [model selection](design/STRATIFICAZIONE_MODELLO_SCELTO.md), [initial proposal](design/STRATIFICAZIONE_PROPOSTA.md) and [hydraulic network](design/STRATIFICAZIONE_RETE_IDRAULICA.md)
+- [Working with Git on HEATREM](GUIDA_GIT.md)

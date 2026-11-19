@@ -4,7 +4,7 @@
 > in [STRATIFICAZIONE.md](STRATIFICAZIONE.md). Le revisioni qui sotto
 > conservano le alternative studiate prima della scelta finale.
 
-> Aggiornamento del 12 novembre 2026: per la proposta corrente con trasporto advettivo e quantita di moto vedere STRATIFICAZIONE_RETE_IDRAULICA.md. Questo documento conserva lo studio iniziale del modello a strati con aggiustamento convettivo.
+> Aggiornamento del 12 novembre 2026: per la proposta corrente con trasporto advettivo e quantita di moto vedere [STRATIFICAZIONE_RETE_IDRAULICA.md](STRATIFICAZIONE_RETE_IDRAULICA.md). Questo documento conserva lo studio iniziale del modello a strati con aggiustamento convettivo.
 
 12 novembre 2026. Proposta scientifica e numerica: il modello operativo non e stato modificato.
 

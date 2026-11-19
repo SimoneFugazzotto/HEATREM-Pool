@@ -4,9 +4,10 @@ Transient reduced-order thermal model of an equivalent closed water circuit,
 two-node coil wall and an open water pool. The circuit has imposed pressure,
 mass flow and heater power. The pool can be uniform or vertically stratified.
 
-Read the [technical manual](docs/README.md) for equations, assumptions,
-correlation sources and numerical methods. [Code naming](docs/CODE_NAMING.md)
-connects executable identifiers to the manual's symbols and lists previous names.
+- [Run](#run) for setup, configuration and the simulation command.
+- [Technical manual](docs/README.md) for equations, assumptions and design notes.
+- [Verification](#verification) for regression checks and refinement studies.
+- [Figures](presentation/README.md) for presentation assets and how to reproduce them.
 
 The English implementation is the current `main`. The last Italian version is
 preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english).
@@ -68,9 +69,9 @@ The last command compares all six eight-hour cases against frozen Git revision
 `1a85273`; append `--quick` for one minute per case. The revision must exist in
 local Git history. See the [translation report](docs/review/ENGLISH_TRANSLATION.md).
 
-Full campaigns and refinement tools remain in `verifica/`. Historical reports,
-root-level design notes, archived sources and reference datasets retain their
-original language and schemas. New schemas are documented in
+Full campaigns and refinement tools are in `verifica/`. Historical reports,
+design notes, archived sources and reference datasets retain their original
+language and schemas. New schemas are documented in
 [english_names.json](docs/review/english_names.json); old datasets are not rewritten.
 The legacy comparison is guarded because its physics predates atmospheric exchange.
 Numerical verification does not constitute experimental validation.

@@ -12,4 +12,4 @@ explicit user actions. Publication of this translation was authorized on
 
 Historical sources stay in `archivio/`. Scientific environments, generated
 results, caches and logs are excluded from version control. Run and verify
-the model as described in README.md.
+the model as described in the [project README](../README.md).
