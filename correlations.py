@@ -2,7 +2,7 @@
 
 Gnielinski 2013: internal tube flow; Churchill-Chu: isolated horizontal cylinder.
 Bergles-Rohsenow: ONB; Rohsenow + PRHR 2022 Eq. 5: subcooled boiling.
-Shah 2023: evaporation from the free surface only.
+Selectable evaporation correlations for the free surface.
 Free surface: natural/forced convection, Ackermann film correction and radiation.
 Sources, assumptions and applicability ranges: docs/model/ and docs/design/SCAMBI_ATMOSFERICI.md."""
 from dataclasses import dataclass
@@ -17,6 +17,8 @@ from iapws.humidAir import Air
 
 # ASHRAE Fundamentals (2025), Ch. 6, Table 3.
 SHAH_SURFACE_T_C = (7.1, 94.2)
+EVAPORATION_MODELS = ('sr-q', 'shah', 'rohwer', 'sr', 'ryan-harleman', 'adams')
+SHAH_BASED_EVAPORATION = ('shah', 'sr', 'sr-q')
 GNIELINSKI_TRANSITION_RE = (2300, 4000)
 FORCED_PLATE_TRANSITION_RE = 5e5
 
@@ -301,6 +303,14 @@ def external_heat_transfer(T_w_o, T_b, p_Pa, c, table, onset=None, assigned_onb_
     return q, np.maximum(q-q_NC, 0), active, onset, ra, sat
 
 
+def evaporation_model(c):
+    """Read the selection, using Shah for configurations predating the selector."""
+    model = getattr(c, 'evaporation_model', 'shah')
+    if model not in EVAPORATION_MODELS:
+        raise ValueError(f'evaporation_model: choose {", ".join(EVAPORATION_MODELS)}')
+    return model
+
+
 def evaporation(T, c, area, p_v_a, solver_trial=False):
     """Return outgoing vapor mass [kg/s] and enthalpy power [W]; no mass from bubbles."""
     # Vapor enthalpy [J/kg] and surface saturation pressure [Pa].
@@ -310,8 +320,28 @@ def evaporation(T, c, area, p_v_a, solver_trial=False):
     if pv >= p or p_v_a >= p or (not solver_trial and pv < p_v_a-1e-7):
         raise ValueError('Invalid vapor pressure or unmodeled condensation')
 
-    # Vapor-pressure difference between surface and ambient air [Pa].
-    delta_p = pv-p_v_a
+    model = evaporation_model(c)
+    flux = _evaporation_flux(T, c.T_a_C, p, pv, p_v_a, c.u_m_s, model)
+    me = area*flux/3600.0
+    return me, me*hv, hv
+
+
+def _evaporation_flux(T, T_a, p, pv, p_v_a, u, model):
+    """Evaluate the selected law in kg/(m2 h) at the supplied vapor pressures."""
+    delta_p = max(pv-p_v_a, 0.0)
+    if model in ('ryan-harleman', 'adams'):
+        # Heat flux in W/m2 with pressure difference in mbar.
+        virtual_s = (T+273.15)/(1-0.378*pv/p)
+        virtual_a = (T_a+273.15)/(1-0.378*p_v_a/p)
+        natural = 2.7*max(virtual_s-virtual_a, 0.0)**(1/3)
+        forced = 3.1*u
+        coefficient = natural+forced if model == 'ryan-harleman' else math.hypot(natural, forced)
+        # Use the benchmark's latent-heat relation to recover mass flux.
+        return coefficient*(delta_p/100)*3600/(2.501e6-2361.0*T)
+
+    rohwer = (1.37511e-4+8.24938e-5*u)*delta_p
+    if model == 'rohwer':
+        return rohwer
 
     # Vapor/dry-air mass ratios at the surface and in the surroundings.
     w0 = 0.621945*pv/(p-pv)
@@ -319,19 +349,16 @@ def evaporation(T, c, area, p_v_a, solver_trial=False):
 
     # Dry-air-component densities at the surface and in ambient air [kg/m3].
     rho_s = (p-pv)/(287.05*(T+273.15))
-    rho_a = (p-p_v_a)/(287.05*(c.T_a_C+273.15))
+    rho_a = (p-p_v_a)/(287.05*(T_a+273.15))
 
     # Shah natural-convection evaporation [kg/(m2 h)].
     e_nat = 35*rho_s*max(rho_a-rho_s, 0.0)**(1/3)*max(w0-wa, 0.0)
 
-    # Shah wind-driven evaporation [kg/(m2 h)].
-    e_forced = 0.00005*max(delta_p, 0.0)*(max(c.u_m_s, 0.12)/0.12)**0.8
-
-    # Take the larger estimate, multiply by area and convert to kg/s.
-    me = area*max(e_nat, e_forced)/3600.0
-
-    # Outgoing power is mass rate times vapor enthalpy, not latent heat alone.
-    return me, me*hv, hv
+    if model == 'sr' or (model == 'sr-q' and u > 0):
+        return max(e_nat, rohwer)
+    # SR-q at zero imposed wind uses the full Shah still-air estimate.
+    e_forced = 5e-5*delta_p*(max(u, 0.12)/0.12)**0.8
+    return max(e_nat, e_forced)
 
 
 def moist_air_density(T_C, p, pv):
@@ -443,7 +470,7 @@ def atmospheric_heat_transfer(T, c, area, p_v_a, m_dot_ev, table, solver_trial=F
     h_f = props['k']*Nu_f/L_f
     h0 = combine_convection(h_n, h_f, c.mixed_convection_model)
 
-    # Shah already gives the final mass flux; Ackermann corrects sensible heat only.
+    # The evaporation model supplies the mass flux; Ackermann corrects sensible heat only.
     phi = (m_dot_ev/area*props['cp_v']/h0 if h0 > 0
            else (math.inf if m_dot_ev > 0 else 0.0))
     factor = F_A(phi)
@@ -490,7 +517,7 @@ def forced_plate_checks(re, pr):
                             60 if re > FORCED_PLATE_TRANSITION_RE else None)
 
 
-def correlation_checks(T_s, re, pr, ra, atmosphere):
+def correlation_checks(T_s, re, pr, ra, atmosphere, model='shah'):
     """Published empirical ranges for the branches used in the current state."""
     # Incropera et al., Eqs. (8.62) and (8.21); transition uses this same Pr range.
     turbulent_pr = pr[re > GNIELINSKI_TRANSITION_RE[0]]
@@ -512,7 +539,8 @@ def correlation_checks(T_s, re, pr, ra, atmosphere):
     yield from forced_plate_checks(atmosphere['Re'], atmosphere['Pr'])
 
     # ASHRAE Fundamentals (2025), Ch. 6, Table 3: envelope of the data.
-    yield ValidityCheck('Shah surface water temperature [C]', T_s, *SHAH_SURFACE_T_C)
+    if model in SHAH_BASED_EVAPORATION:
+        yield ValidityCheck('Shah surface water temperature [C]', T_s, *SHAH_SURFACE_T_C)
 
 
 def shah_input_checks(c, area):

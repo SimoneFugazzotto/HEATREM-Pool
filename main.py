@@ -7,12 +7,14 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
+from correlations import evaporation_model
 from solver import CorrelationValidityError, simulate
 from heatrem_style import PLOT_STYLE
 from run_plots import draw as draw_run_plots
 
-# Separate mixed-convection options and wind speeds to preserve comparisons.
+# Keep results separate for different evaporation, convection and wind inputs.
 CASE = f'{config.mixed_convection_model}_wind{config.u_m_s:g}ms'.replace('.', 'p')
+CASE += f'_evap-{evaporation_model(config)}'
 RESULTS = Path(__file__).resolve().parent/'results'/'atmospheric_exchange'/CASE
 if getattr(config, 'pool_model', 'uniform') == 'stratified':
     N_p = config.N_b+1+config.N_u
@@ -46,6 +48,7 @@ def export(r, folder=RESULTS/'csv'):
         'Q_w_storage_kW': r['Q_w_storage_W']/1000,
         'E_w_MJ': r['E_w_J']/1e6, 'E_v_MJ': r['E_v_J']/1e6,
         'm_dot_ev_kg_h': r['m_dot_ev_kg_s']*3600,
+        'evaporation_model': [r.get('evaporation_model', 'shah')]*len(r['time_s']),
         'Q_v_kW': r['Q_v_W']/1000,
         'Q_conv_kW': r['Q_conv_W']/1000,
         'Q_rad_kW': r['Q_rad_W']/1000,
@@ -118,6 +121,7 @@ def main():
     parameters = {k: v for k, v in vars(config).items() if not k.startswith('_')}
     (RESULTS/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
     print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
+    print(f'Evaporation: {evaporation_model(config)}')
     print(f'Pool: {getattr(config,"pool_model","uniform")}')
     print(f'Correlation validity: {config.correlation_validity}')
     # Run an independent simulation for each configured coil length.

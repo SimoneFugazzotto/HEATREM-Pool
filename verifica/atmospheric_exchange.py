@@ -17,7 +17,7 @@ from scipy.integrate import solve_ivp, trapezoid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import config
-from correlations import (vapor, evaporation, moist_air_properties, moist_air_density,
+from correlations import (EVAPORATION_MODELS, vapor, evaporation, moist_air_properties, moist_air_density,
                           air_property_table, atmospheric_heat_transfer, combine_convection, F_A,
                           correlation_checks)
 from solver import simulate, validate_input
@@ -75,12 +75,31 @@ class Correlations(unittest.TestCase):
         spec.loader.exec_module(old)
         for T in [7.1, 20, 60, 80, 94.2]:
             for u in [0, 1, 3, 8.5]:
-                c = parameters(u_m_s=u, T_a_C=5)
+                c = parameters(u_m_s=u, T_a_C=5, evaporation_model='shah')
                 pa = 0.5*vapor(5)[1]
                 np.testing.assert_array_equal(evaporation(T, c, 8, pa),
                                               old.evaporazione(T, SimpleNamespace(aria_t_C=c.T_a_C,
                                                   pressione_atm_Pa=c.p_a_Pa,
                                                   vento_a_03m_m_s=c.u_m_s), 8, pa))
+
+    def test_evaporation_selection(self):
+        def evaluate(model, wind):
+            c = parameters(evaporation_model=model, u_m_s=wind)
+            return evaporation(20, c, 8, self.pa)
+
+        self.assertEqual(evaluate('sr-q', 0), evaluate('shah', 0))
+        self.assertNotEqual(evaluate('sr-q', 0), evaluate('sr', 0))
+        self.assertEqual(evaluate('sr-q', 1e-6), evaluate('sr', 1e-6))
+        self.assertGreater(evaluate('ryan-harleman', 1)[0], evaluate('adams', 1)[0])
+        legacy = parameters(u_m_s=1)
+        del legacy.evaporation_model
+        self.assertEqual(evaporation(20, legacy, 8, self.pa), evaluate('shah', 1))
+        for model in EVAPORATION_MODELS:
+            mass, power, enthalpy = evaluate(model, 1)
+            self.assertGreater(mass, 0)
+            self.assertEqual(power, mass*enthalpy)
+            c = parameters(evaporation_model=model)
+            self.assertEqual(evaporation(20, c, 8, vapor(20)[1])[:2], (0, 0))
 
     def test_mixture_properties_and_density(self):
         from iapws.humidAir import Air
@@ -125,7 +144,7 @@ class Correlations(unittest.TestCase):
         self.assertLess(abs(values[1]/values[0]-1), 0.002)
 
     def test_invalid_input(self):
-        for change in [dict(mixed_convection_model='other'), dict(epsilon=1.1),
+        for change in [dict(mixed_convection_model='other'), dict(evaporation_model='other'), dict(epsilon=1.1),
                          dict(T_r_C=-274), dict(L_f_m=0),
                          dict(u_m_s=float('nan')), dict(correlation_validity='skip')]:
             with self.assertRaises(ValueError):

@@ -8,10 +8,10 @@ import numpy as np
 from scipy.integrate import solve_ivp
 import config
 from correlations import (Table, liquid_water, saturation_temperature, vapor,
-                          gnielinski_2013_nusselt, external_heat_transfer, evaporation,
+                          gnielinski_2013_nusselt, external_heat_transfer, evaporation, evaporation_model,
                           zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer,
                           onb_threshold, natural_convection_flux, correlation_checks, shah_input_checks,
-                          GNIELINSKI_TRANSITION_RE)
+                          GNIELINSKI_TRANSITION_RE, SHAH_BASED_EVAPORATION)
 from pool import prepare_pool, geometry, integrate_layers
 
 
@@ -21,6 +21,7 @@ class CorrelationValidityError(ValueError):
 
 def validate_input(c, L):
     """Essential input checks; physical limits cannot be disabled."""
+    evaporation_model(c)
     positive = [L, c.duration_h, c.output_interval_s, c.dt_max_s, c.rtol,
                 c.atol_h_Jkg, c.atol_Tw_K, c.property_table_step_C,
                 c.m_dot_kg_s, c.p_c_bar_abs, c.p_a_Pa,
@@ -80,6 +81,7 @@ def simulate(L, c=config):
     Circuit vectors follow supply -> coil -> return.
     Cell powers are in W; wall heat fluxes are in W/m2."""
     validate_input(c, L)
+    evap_model = evaporation_model(c)
     strict_validity = getattr(c, 'correlation_validity', 'stop') == 'stop'
 
     # 1. Properties and geometry. Preserve the original IAPWS tabulation.
@@ -277,7 +279,7 @@ def simulate(L, c=config):
             + Q_H - Q_i
         )
 
-        # Shah gives outgoing mass [kg/s], enthalpy power [W] and vapor enthalpy [J/kg].
+        # The selected law gives outgoing mass [kg/s] and vapor enthalpy power [W].
         m_dot_ev, Q_v, h_v = evaporation(
             current_heat_transfer['T_s'], c, area, p_v_a, solver_trial=True
         )
@@ -377,7 +379,7 @@ def simulate(L, c=config):
         T_s = float(T[-1])
         # Dimensionless numbers are independent of the Ackermann correction.
         atmosphere = atmospheric_heat_transfer(T_s, c, area, p_v_a, 0.0, air_properties)
-        return correlation_checks(T_s, re, pr, ra, atmosphere)
+        return correlation_checks(T_s, re, pr, ra, atmosphere, evap_model)
 
     validity_tolerance = 1e-10  # inclusive published bounds, with round-off allowance
 
@@ -417,7 +419,8 @@ def simulate(L, c=config):
     def observe_step(t, y):
         report_checks(t, state_checks(y))
 
-    report_checks(0, shah_input_checks(c, area))
+    if evap_model in SHAH_BASED_EVAPORATION:
+        report_checks(0, shah_input_checks(c, area))
     observe_step(0, y0)
 
     # Separate absolute tolerances for enthalpies, mass, energy and temperatures.
@@ -524,6 +527,7 @@ def simulate(L, c=config):
                              if pool['model'] == 'stratified' else np.zeros((0, len(times)))),
         n_evaluations=solution.nfev,
         M_ev_kg=y[evaporated_mass_index],
+        evaporation_model=evap_model,
         E_v_J=y[vapor_energy_index],
         E_conv_J=y[convection_energy_index],
         E_rad_J=y[radiation_energy_index],

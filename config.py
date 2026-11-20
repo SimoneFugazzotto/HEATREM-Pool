@@ -49,12 +49,13 @@ p_a_Pa = 101325.0
 # Free surface: T_s is the top-layer temperature; no rim sheltering.
 # Uniform wind follows the long side; change L_f_m for another direction.
 L_f_m = l_m
+evaporation_model = 'sr-q'  # 'sr-q', 'shah', 'rohwer', 'sr', 'ryan-harleman', 'adams'
 mixed_convection_model = 'combined'  # 'combined' or 'maximum'
 T_r_C = 20.0     # effective temperature of the radiative surroundings
 epsilon = 0.96
 
 # Coil physics: natural convection, Bergles-Rohsenow ONB,
-# and PRHR/Rohsenow subcooled boiling. Shah surface evaporation is unchanged.
+# and PRHR/Rohsenow subcooled boiling.
 C_sf = 0.013               # provisional fluid/surface coefficient to be assessed
 n_R = 1.0
 pool_saturation_margin_K = 1.0

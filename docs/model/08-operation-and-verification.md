@@ -112,6 +112,7 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | `F_A` | – | Ackermann factor $F_A$ in (6.13b) |
 | `Ra_n` / `Re_f` | – | Natural-convection Rayleigh / forced-convection Reynolds at the gas film |
 | `mixed_convection_model` | text | `combined` or `maximum` combination policy |
+| `evaporation_model` | text | `sr-q` (default), `shah`, `rohwer`, `sr`, `ryan-harleman` or `adams`. See [Section 6](06-atmosphere.md#62-free-surface-evaporation-correlations). |
 | `u_m_s` | m/s | Configured imposed air velocity over the surface |
 | `n_evaluations` | count | Recorded number of residual or RHS evaluations reported by the integrator |
 | `warnings` | text list | Validity and diagnostic warnings collected by the program |
@@ -124,7 +125,7 @@ The numerical verification reports in §verifica/§ document conservation tests,
 
 ## 8.5 Model scope and unresolved parameters
 
-The principal physical limitations are: **imposed circulation rate** rather than a solved momentum balance; vertical control-volume temperatures rather than resolved circulation and plumes in the pool; empirical natural-convection and subcooled-boiling closure around an idealized immersed horizontal tube; and open-surface evaporation represented by Shah rather than a resolved air–water species transport field. This model does not resolve neighboring-coil-turn interference, bend effects, internal two-phase flow, pool boiling in saturation, or supercritical operation.
+The principal physical limitations include imposed circulation rate, a vertical control-volume representation of the pool, empirical natural-convection and subcooled-boiling closures around an idealized immersed horizontal tube, and an empirical free-surface evaporation law. This model does not resolve neighboring-coil-turn interference, bend effects, internal two-phase flow, pool boiling in saturation, or supercritical operation.
 
 The coil heat-transfer area is represented by its **length $L$ [m] and tube diameters $D_i,D_o$ [m]**, with no explicit three-dimensional tube routing. That simplification is a **medium-priority** geometric uncertainty for the preliminary facility layout, rather than an assertion that the approximate layout is unknown. The **tube metal** and corresponding properties still require identification [OQ-01](../review/OPEN_QUESTIONS.md), and the ONB surface coefficient and switching law require specific assessment [OQ-04](../review/OPEN_QUESTIONS.md).
 
