@@ -49,7 +49,7 @@ p_a_Pa = 101325.0
 # Free surface: T_s is the top-layer temperature; no rim sheltering.
 # Uniform wind follows the long side; change L_f_m for another direction.
 L_f_m = l_m
-evaporation_model = 'sr-q'  # 'sr-q', 'shah', 'rohwer', 'sr', 'ryan-harleman', 'adams'
+evaporation_model = 'shah'  # 'shah', 'sr-q', 'rohwer', 'sr', 'ryan-harleman', 'adams'
 mixed_convection_model = 'combined'  # 'combined' or 'maximum'
 T_r_C = 20.0     # effective temperature of the radiative surroundings
 epsilon = 0.96

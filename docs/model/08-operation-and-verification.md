@@ -112,7 +112,7 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | `F_A` | – | Ackermann factor $F_A$ in (6.13b) |
 | `Ra_n` / `Re_f` | – | Natural-convection Rayleigh / forced-convection Reynolds at the gas film |
 | `mixed_convection_model` | text | `combined` or `maximum` combination policy |
-| `evaporation_model` | text | `sr-q` (default), `shah`, `rohwer`, `sr`, `ryan-harleman` or `adams`. See [Section 6](06-atmosphere.md#62-free-surface-evaporation-correlations). |
+| `evaporation_model` | text | `shah` (default), `sr-q`, `rohwer`, `sr`, `ryan-harleman` or `adams`. See [Section 6](06-atmosphere.md#62-free-surface-evaporation-correlations). |
 | `u_m_s` | m/s | Configured imposed air velocity over the surface |
 | `n_evaluations` | count | Recorded number of residual or RHS evaluations reported by the integrator |
 | `warnings` | text list | Validity and diagnostic warnings collected by the program |

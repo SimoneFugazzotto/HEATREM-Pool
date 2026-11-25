@@ -27,8 +27,8 @@ R_v=461.526\ {\rm J/(kg\,K)}.
 ## 6.2 Free-surface evaporation correlations
 
 Set `evaporation_model` in `config.py`. The reference configuration uses
-`sr-q` (Shah–Rohwer with a quiet-air branch). Older configuration objects
-that omit this setting use `shah`.
+`shah`; `sr-q` (Shah–Rohwer with a quiet-air branch) is kept as a selectable
+variant. Older configuration objects that omit this setting also use `shah`.
 
 A saturated layer of moist air forms immediately above an evaporating surface; natural buoyancy or imposed air motion removes vapor and allows continued evaporation. Shah's empirical expressions for these two mechanisms are reported in **ASHRAE Handbook—Fundamentals (2025), Chapter 6, Eqs. (35)–(36)** [R10]. Here the coefficients are written in the **hour-based** units implemented by HEATREM, so each of the following evaporation fluxes is in $\mathrm{kg/(m^2\,h)}$:
 
