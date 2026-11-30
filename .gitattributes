@@ -8,3 +8,6 @@
 # Preserve byte-level hashes of approved presentation datasets and assets.
 /presentation/data/** -text
 /presentation/assets/** -text
+
+# Slide decks are binary files.
+*.pptx binary
