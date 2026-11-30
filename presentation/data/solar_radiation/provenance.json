@@ -1,0 +1,23 @@
+{
+  "deck": "slides/HEATREM_solar_radiation.pptx",
+  "source": "HEATREM_radiazione_solare_figure_script.zip: scripts and figures used to build the deck on 2026-11-25",
+  "inputs": {
+    "../verifica/radiazione_solare/results_summary.csv": "3097d624f03c14cc8cbfa4275683c83b81b39d3284f492e4a9b2ce5866b36418"
+  },
+  "scripts": {
+    "scripts/solar_radiation/build_deck.py": "b5c4fadfb2491b8abcc8d2f87283d5f7630a177acd368b5a500806114fe5f8bf",
+    "scripts/solar_radiation/figs.py": "b4b8390bf5be64779ba0da4aebcab9aed7858462af7f1c0120cb811c84a220c2"
+  },
+  "approved_assets": {
+    "assets/solar_radiation/fig_solar_distributions.png": "8b8c7a9b63a7a1282fdeb51bbda150f7d1d18db042b6c9f70874a991d798e5e2",
+    "assets/solar_radiation/fig_solar_sensitivity.png": "9ed4d74db6b85d9b5ef1eb3650f214a429be9634e595f6692f872a646b29e45a"
+  },
+  "verification": {
+    "matplotlib": "3.11.2",
+    "verified_on": "2026-11-30",
+    "deck_images": "both approved PNGs are byte-identical to the images embedded in the deck (image22, image23)",
+    "rerun_numbers": "figs.py rerun on verifica/radiazione_solare/results_summary.csv prints the numbers given in the deck and in verifica/radiazione_solare/README.md",
+    "rerun_figures": "same content and size; layout differs by a few pixels because of font rendering on Windows",
+    "rerun_deck": "build_deck.py with the outdoor evaporation deck as template rebuilt 7 slides with identical text, tables, notes and picture count"
+  }
+}
