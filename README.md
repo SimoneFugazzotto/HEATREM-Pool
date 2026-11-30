@@ -1,16 +1,63 @@
 # HEATREM
 
-Transient reduced-order thermal model of an equivalent closed water circuit,
-two-node coil wall and an open water pool. The circuit has imposed pressure,
-mass flow and heater power. The pool can be uniform or vertically stratified.
+## Research context and objective
 
-- [Run](#run) for setup, configuration and the simulation command.
-- [Technical manual](docs/README.md) for equations, assumptions and design notes.
-- [Verification](#verification) for regression checks and refinement studies.
-- [Figures](presentation/README.md) for presentation assets and how to reproduce them.
+HEAT REMoval (HEATREM) is an experimental facility conceived at the Department of Energy of Politecnico di Torino to investigate heat transfer and natural circulation for passive heat removal systems. Its two water circuits are thermally coupled through a heat exchanger; the final heat sink is an open water pool with a submerged heat exchanger.
 
-The English implementation is the current `main`. The last Italian version is
-preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english).
+This repository contains a transient, reduced-order Python model focused on the **final heat sink**. The objective is to assess the thermal response of the pool, the heat exchanged by the submerged coil and the water inventory lost through evaporation, and to investigate the influence of geometry and atmospheric conditions on these quantities.
+
+## Physical model
+
+![Equivalent circuit, submerged coil, pool and atmospheric heat exchange](docs/figures/HEATREM_schema.svg)
+
+The model represents one equivalent closed water circuit with imposed pressure, mass flow rate and heater power. It couples four domains:
+
+| Domain | Modeling approach |
+| --- | --- |
+| Circuit water | One-dimensional finite-volume enthalpy transport |
+| Submerged tube wall | Two radial thermal nodes per axial cell |
+| Open pool | Well-mixed or vertically stratified water, with a variable free-surface level |
+| Atmosphere | Evaporation, convection and thermal radiation at the free surface |
+
+Water properties are evaluated using IAPWS-IF97. Shah is the default evaporation correlation; alternative correlations are available for sensitivity studies. The heat delivered to the pool is calculated by the coupled model and is not imposed independently of the circuit and wall.
+
+**Scope:** the model does not solve the natural-circulation mass flow, the full two-loop facility, the intermediate compact heat exchanger or multidimensional fluid dynamics. Numerical verification and experimental validation are distinct; this is a research model under development.
+
+## Where to start
+
+| Topic | Entry point |
+| --- | --- |
+| Physical assumptions and equations | [Technical manual](docs/README.md) |
+| Geometry and thermophysical properties | [Geometry](docs/model/02-geometry-and-properties.md) |
+| Pool heat transfer and stratification | [External boiling](docs/model/04-external-boiling.md), [Pool model](docs/model/05-pool.md) |
+| Evaporation and atmospheric losses | [Atmospheric exchange](docs/model/06-atmosphere.md) |
+| Numerical methods and verification | [Numerical methods](docs/model/07-numerical-methods.md), [Verification](#verification) |
+| Figures and source data | [Presentation material](presentation/README.md) |
+| Configuration and execution | [Run](#run), [config.py](config.py) |
+| Current limitations and ongoing research | [Open technical questions](docs/review/OPEN_QUESTIONS.md) |
+| Literature | [Bibliography](docs/model/09-references.md) |
+
+## Reference configuration
+
+The following values are the current default inputs, not necessarily final facility design specifications. All can be changed in [config.py](config.py).
+
+| Parameter | Value |
+| --- | --- |
+| Imposed heater power | 50 kW |
+| Circuit mass flow rate | 0.10 kg/s |
+| Circuit pressure (absolute) | 80 bar |
+| Supply / return length | 15 / 14 m |
+| Coil lengths | 8, 10, 12 m |
+| Pool plan dimensions | 2 × 4 m |
+| Initial water depth | 0.30 m |
+| Initial circuit water temperature | 30 °C |
+| Initial pool and wall temperature | 20 °C |
+| Ambient temperature | 20 °C |
+| Relative humidity | 50% |
+| Imposed wind speed | 0 m/s |
+| Requested simulation duration | 8 h |
+
+The default pool has six volumes: four below the tube band, one within it and one above it. The main outputs include circuit and wall temperatures, pool temperature profiles, heat-transfer rates, evaporation rate, cumulative water loss, water level and conservation diagnostics.
 
 ## Run
 
@@ -25,11 +72,6 @@ python -m venv .venv
 On Windows, `run_windows.bat` runs the same entry point using `.venv`.
 The VS Code workspace launches `main.py` with that environment.
 
-Reference inputs: 50 kW, 0.10 kg/s, 80 bar absolute, 15 m supply, 14 m return,
-coil lengths 8/10/12 m, eight-hour requested duration. All remain configurable.
-Circuit water starts at 30 C; pool and wall start at 20 C. The default pool
-has six volumes: four below the tube band, one in its band and one above.
-
 ## Source files
 
 | File | Role |
@@ -42,7 +84,7 @@ has six volumes: four below the tube band, one in its band and one above.
 
 Uniform cases use adaptive LSODA. Stratified cases use coupled backward Euler
 with conservative instantaneous mixing and an ONB selector fixed for each step.
-Translation leaves these algorithms and every numerical input unchanged.
+
 
 ## Results
 
@@ -65,7 +107,7 @@ The default, `'stop'`, halts at the first detected range limit. See the
 .\.venv\Scripts\python.exe verifica/english_equivalence.py
 ```
 
-The last command compares all six eight-hour cases against frozen Git revision
+The translation-equivalence tool is a historical regression check. It compares all six eight-hour cases against frozen Git revision
 `1a85273`; append `--quick` for one minute per case. The revision must exist in
 local Git history. See the [translation report](docs/review/ENGLISH_TRANSLATION.md).
 
@@ -74,7 +116,7 @@ design notes, archived sources and reference datasets retain their original
 language and schemas. New schemas are documented in
 [english_names.json](docs/review/english_names.json); old datasets are not rewritten.
 The legacy comparison is guarded because its physics predates atmospheric exchange.
-Numerical verification does not constitute experimental validation.
+Numerical verification does not constitute experimental validation. The technical manual identifies previous verification reports that predate the current 15/14 m geometry; check the recorded inputs and provenance before interpreting saved results. See [open technical questions](docs/review/OPEN_QUESTIONS.md).
 
 ## Reproducible presentation figures
 
@@ -84,7 +126,9 @@ regenerates figures from approved CSVs without simulations. Only an explicit
 `python presentation/run.py` calculates the required cases; generated runs stay
 under ignored `results/presentation/`. The ordinary `main.py` workflow is unchanged.
 
-## Plot palette
+## Plotting details
+
+### Plot palette
 
 Ordinary `main.py` plots use the shared `heatrem_style.py` palette. The default
 curve order is blue, brick red, teal green, ochre, grey. Reference coil lengths
@@ -95,7 +139,7 @@ inside plotting only; model inputs, CSV exports and numerical calculations are
 unchanged. Previously saved images keep their original appearance until redrawn.
 
 
-## Ordinary run figures
+### Ordinary run figures
 
 `main.plots(runs)` uses `run_plots.py` and the common HEATREM palette to draw
 only the results supplied by the normal run. Output remains under the existing
@@ -117,3 +161,7 @@ Circuit and wall heating is heater power minus coil-to-pool power. Hatching
 shows only positive heating contributions; curves retain their signed values.
 Correlation sweeps and refinement campaigns remain explicit presentation or
 verification tools. Existing saved images change only when plots are redrawn.
+
+## Historical versions
+
+The last Italian version is preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english). Archived implementations and reports are retained for traceability; they are not the current model.
