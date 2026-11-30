@@ -51,7 +51,7 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[H1]** Technical design attachment: *Allegato_Tecnico_Circuiti_v5_commenti.docx*, supplied for this project.
 - **[H2]** Testoni, Bonifetto and collaborators, *HEAT REMoval (HEATREM) test facility: natural circulation loops for passive safety systems of advanced nuclear reactors*, manuscript supplied for this project.
-- **[S1]** [Repository README](../../README.md), [stratified pool](../design/STRATIFICAZIONE.md) and [atmospheric exchange](../design/SCAMBI_ATMOSFERICI.md).
+- **[S1]** [Repository README](../../README.md); development notes (Italian) on the stratified pool and atmospheric exchange in [`archivio/documenti_sviluppo/design/`](../../archivio/documenti_sviluppo/README.md).
 - **[S2]** Verification reports in verifica/: STRATIFICAZIONE_ESITO.md, RIDUZIONE_STRATI_ESITO.md, SCAMBI_ATMOSFERICI_ESITO.md.
 - **[S3]** archivio/versione_precedente/INDAGINE_SCIENTIFICA_ONB.md, scientific analysis of ONB discontinuity, provenance and uncertainties.
 

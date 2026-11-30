@@ -34,7 +34,7 @@ Water properties are evaluated using IAPWS-IF97. Shah is the default evaporation
 | Numerical methods and verification | [Numerical methods](docs/model/07-numerical-methods.md), [Verification](#verification) |
 | Figures and source data | [Presentation material](presentation/README.md) |
 | Configuration and execution | [Run](#run), [config.py](config.py) |
-| Current limitations and ongoing research | [Open technical questions](docs/review/OPEN_QUESTIONS.md) |
+| Current limitations and ongoing research | [Open technical questions](docs/OPEN_QUESTIONS.md) |
 | Literature | [Bibliography](docs/model/09-references.md) |
 
 ## Reference configuration
@@ -64,11 +64,11 @@ The default pool has six volumes: four below the tube band, one within it and on
 | Path | Content | Status |
 | --- | --- | --- |
 | `config.py`, `main.py`, `solver.py`, `pool.py`, `correlations.py` | Model inputs, entry point and solver | Current |
-| `run_plots.py`, `heatrem_style.py` | Figures of an ordinary run ([description](docs/PLOTS.md)) | Current |
-| [`docs/`](docs/README.md) | Technical manual, symbols index, figures, open questions | Current; design notes in `docs/design/` are in Italian and partly historical |
+| `run_plots.py`, `heatrem_style.py` | Figures of an ordinary run | Current |
+| [`docs/`](docs/README.md) | Technical manual, open questions, symbols index, figures | Current |
 | [`presentation/`](presentation/README.md) | Approved datasets, figure recipes and assets for slides | Current |
 | [`verifica/`](verifica/README.md) | Numerical verification tools and reports | Tools current; reports in Italian, from earlier geometry |
-| [`archivio/`](archivio/LEGGIMI.md) | Earlier implementations kept for traceability (Italian) | Historical; used only by two verification tools |
+| [`archivio/`](archivio/LEGGIMI.md) | Earlier implementations and development notes kept for traceability (mostly Italian) | Historical; not the current model |
 
 ## Run
 
@@ -103,7 +103,7 @@ Uniform outputs are under `results/atmospheric_exchange/`; stratified outputs
 are under `results/stratification/`, separated by layer count, step limit,
 mixed-convection policy, wind speed and evaporation law. Output fields are
 defined in [Section 8.3](docs/model/08-operation-and-verification.md#83-output-fields--definitions-and-units)
-of the manual; the figures are described in [docs/PLOTS.md](docs/PLOTS.md).
+of the manual, which also describes the figures.
 
 `DURATION_COMPLETED` means the requested duration was reached. Other event values
 identify an earlier physical or empirical boundary. The default
@@ -116,14 +116,13 @@ identify an earlier physical or empirical boundary. The default
 ```powershell
 .\.venv\Scripts\python.exe verifica/stratification.py --quick
 .\.venv\Scripts\python.exe verifica/atmospheric_exchange.py --correlations-only
-.\.venv\Scripts\python.exe verifica/english_equivalence.py --quick
 ```
 
 These checks verify that the implemented equations are solved consistently;
 they are not experimental validation. The [verification index](verifica/README.md)
 describes each tool and report. The stored verification reports predate the
 current 15/14 m circuit geometry; check the recorded inputs before interpreting
-saved results. See [open technical questions](docs/review/OPEN_QUESTIONS.md).
+saved results. See [open technical questions](docs/OPEN_QUESTIONS.md).
 
 ## Reproducible presentation figures
 
@@ -133,6 +132,6 @@ regenerates figures from approved CSVs without simulations. Only an explicit
 `python presentation/run.py` calculates the required cases; generated runs stay
 under ignored `results/presentation/`. The ordinary `main.py` workflow is unchanged.
 
-## Historical versions
+## Versions and Git
 
-The last Italian version is preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english). Archived implementations and reports are retained for traceability; they are not the current model.
+The current implementation is on `main`. The last Italian version is preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english). Earlier implementations, development notes and the translation record are in [`archivio/`](archivio/LEGGIMI.md); they are not the current model. Python environments, generated results, caches and logs are excluded from version control (`.gitignore`). Update the manual and the related tests in the same commit or pull request as any change to the numerical model.

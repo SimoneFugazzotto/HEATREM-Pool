@@ -23,3 +23,9 @@ vanno interpretate nel loro contesto originale.
 `copia_desktop_prima_riordino/` conserva tutti i file del repository Desktop
 prima del trasferimento, identici al commit 12454af. La cartella .git originale
 e rimasta al suo posto: non e stata sostituita da quella della copia Documenti.
+
+## Documenti di sviluppo
+
+`documenti_sviluppo/` raccoglie le note di progetto in italiano, la revisione
+del primo manuale e la documentazione della traduzione in inglese, spostate da
+`docs/` il 30 novembre 2026. Indice: [documenti_sviluppo/README.md](documenti_sviluppo/README.md).

@@ -10,12 +10,11 @@ reports are in Italian; this index is the English entry point.
 |---|---|---|
 | `python verifica/stratification.py --quick` | Twelve structural tests of the stratified pool: conservative mixing, variable $c_p$, Jacobian against independent finite differences, stopping events, tube uncovering | about 15 s |
 | `python verifica/atmospheric_exchange.py --correlations-only` | Ten tests of the free-surface correlations: Shah against the archived source, evaporation-law selection, Ackermann factor, gas-mixture properties, signs, validity policy | about 4 s |
-| `python verifica/english_equivalence.py --quick` | Bitwise equality of all 49 result arrays with the pre-translation revision `1a85273` (six cases, one simulated minute each); needs the local Git history | about 15 s |
 | `python -m pytest presentation/tests` | Integrity of the approved presentation datasets and figure recipes (requires `pytest`) | about 6 s |
 | `python verifica/reproduce_approved_cases.py` | Reruns the six approved eight-hour cases and compares them with the stored CSVs (see below) | about 6 min |
 
-Without `--quick`, `stratification.py` and `english_equivalence.py` also run
-eight-hour transients and refinement cases, which take much longer.
+Without `--quick`, `stratification.py` also runs eight-hour transients and
+refinement cases, which take much longer.
 
 ## Historical reports (Italian)
 
@@ -34,14 +33,14 @@ the current configuration.
 Supporting tools: `before_after.py` and `compare_level.py` compare saved
 results before and after atmospheric exchange was added, without new
 simulations; `legacy_data.py` maps archived Italian result labels to the
-current names. `regressione_uniforme.json` and `stratificazione/` hold reference
+current names, using `archivio/documenti_sviluppo/traduzione/english_names.json`. `regressione_uniforme.json` and `stratificazione/` hold reference
 data used by these tools.
 
 ## Studies
 
 | Folder | Content | Status |
 |---|---|---|
-| [radiazione_solare/](radiazione_solare/README.md) | Reduced-order sensitivity of pool temperature and evaporation to absorbed solar radiation (Italian) | Preliminary; coil power imposed from a stored case, not a coupled solver result ([OQ-12](../docs/review/OPEN_QUESTIONS.md)) |
+| [radiazione_solare/](radiazione_solare/README.md) | Reduced-order sensitivity of pool temperature and evaporation to absorbed solar radiation (Italian) | Preliminary; coil power imposed from a stored case, not a coupled solver result ([OQ-12](../docs/OPEN_QUESTIONS.md)) |
 
 ## Current-code reproduction of the approved cases
 

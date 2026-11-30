@@ -4,7 +4,7 @@ Gnielinski 2013: internal tube flow; Churchill-Chu: isolated horizontal cylinder
 Bergles-Rohsenow: ONB; Rohsenow + PRHR 2022 Eq. 5: subcooled boiling.
 Selectable evaporation correlations for the free surface.
 Free surface: natural/forced convection, Ackermann film correction and radiation.
-Sources, assumptions and applicability ranges: docs/model/ and docs/design/SCAMBI_ATMOSFERICI.md."""
+Sources, assumptions and applicability ranges: docs/model/ (Chapters 3, 4, 6 and 8)."""
 from dataclasses import dataclass
 from functools import lru_cache
 from types import SimpleNamespace

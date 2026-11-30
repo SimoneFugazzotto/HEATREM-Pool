@@ -508,7 +508,7 @@ def simulate(L, c=config):
         warnings.append('Zuber CHF exceeded: diagnostic only, not a validated limit')
     if pool['model'] == 'stratified' and np.any(onb_branches):
         warnings.append('ONB active: PRHR retained; bubble transport and mixing are not modeled')
-    # English output identifiers follow the manual; see docs/CODE_NAMING.md.
+    # Output identifiers follow the manual; see docs/model/08-operation-and-verification.md, Section 8.3.
     return dict(
         L=L, time_s=times,
         T_c_C=T_c, T_p_C=T_b, M_p_kg=Mp,

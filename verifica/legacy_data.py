@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 
-_manifest = json.loads((Path(__file__).resolve().parents[1]/'docs'/'review'/'english_names.json').read_text(encoding='utf-8'))
+_manifest = json.loads((Path(__file__).resolve().parents[1]/'archivio'/'documenti_sviluppo'/'traduzione'/'english_names.json').read_text(encoding='utf-8'))
 _names = _manifest['config'] | _manifest['results'] | {
     'livello_cm': 'H_cm', 'Q_convezione_kW': 'Q_conv_kW',
     'Q_irraggiamento_kW': 'Q_rad_kW', 'E_convezione_MJ': 'E_conv_MJ',

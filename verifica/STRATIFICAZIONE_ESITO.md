@@ -42,7 +42,7 @@ Il raffinamento numerico non misura l'incertezza dovuta a pennacchi, penetrazion
 - Arresto fra output e scopertura: stato finale dal lato valido del limite.
 
 Riproduzione: `python verifica/stratificazione.py`; solo prove rapide: aggiungere `--rapida`.
-Coerenza con i paper e limiti: [STRATIFICAZIONE.md](../docs/design/STRATIFICAZIONE.md).
+Coerenza con i paper e limiti: [STRATIFICAZIONE.md](../archivio/documenti_sviluppo/design/STRATIFICAZIONE.md).
 
 Fra 15 e 7.5 s: max delta Ts 0.0118326 C, evaporata 0.0203724 kg.
 Confrontare la riduzione degli errori con il primo ordine temporale previsto.
