@@ -1,6 +1,6 @@
 # English source translation — 16 November 2026
 
-Reference: Git commit `1a85273e67fe268edf6dbc8eb03d456b2ea96718` from `main`. The translation was prepared and verified in a separate local checkout on 16 November 2026. Publication to `main` was authorized on 17 November 2026. The original Italian version is preserved by the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM/tree/italian-before-english).
+Reference: Git commit `1a85273e67fe268edf6dbc8eb03d456b2ea96718` from `main`. The translation was prepared and verified in a separate local checkout on 16 November 2026. Publication to `main` was authorized on 17 November 2026. The original Italian version is preserved by the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM-Pool/tree/italian-before-english).
 
 ## What changed
 
