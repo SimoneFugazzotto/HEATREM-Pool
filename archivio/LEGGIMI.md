@@ -11,7 +11,7 @@
 
 Il modello da usare e modificare ora e nella radice di HEATREM. Gli input e i
 rapporti di queste cartelle sono storici: leggere le date e le configurazioni.
-La verifica corrente `../verifica/confronta.py` esegue in processi separati il
+La verifica corrente `../verifica/compare_legacy.py` esegue in processi separati il
 modello principale e quello in `versione_precedente/`.
 
 Il vecchio script di confronto dentro `semplice_prima_riordino/verifica/` e una

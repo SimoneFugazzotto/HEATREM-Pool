@@ -6,7 +6,7 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[R1]** IAPWS, *Revised Release on the IAPWS Industrial Formulation 1997 for the Thermodynamic Properties of Water and Steam*, R7-97(2012). https://www.iapws.org/relguide/IF97-Rev.html
 - **[R2]** IAPWS, *Revised Release on the Surface Tension of Ordinary Water Substance*, R1-76(2014). https://www.iapws.org/
-- **[R3]** Incropera, DeWitt, Bergman, Lavine, *Fundamentals of Heat and Mass Transfer*, circular-tube internal laminar convection with uniform wall temperature (fully developed $Nu=3.66$).
+- **[R3]** F. P. Incropera, D. P. DeWitt, T. L. Bergman and A. S. Lavine, *Fundamentals of Heat and Mass Transfer*, 6th ed., Wiley, 2007, Chapter 8: fully developed laminar flow in a circular tube with uniform wall temperature ($Nu=3.66$). Same book as [R14].
 - **[R4]** V. Gnielinski, *On heat transfer in tubes*, International Journal of Heat and Mass Transfer 63 (2013), 134–140. https://doi.org/10.1016/j.ijheatmasstransfer.2013.04.015
 
 ## Outer immersed coil and boiling
@@ -23,7 +23,7 @@ Every group below identifies the source of a constitutive model, numerical algor
 - **[R11]** E. W. Lemmon and R. T. Jacobsen, *Viscosity and Thermal Conductivity Equations for Nitrogen, Oxygen, Argon, and Air*, *International Journal of Thermophysics* **25** (2004). Sources for dry-air pure-component transport properties. https://www.nist.gov/publications/viscosity-and-thermal-conductivity-equations-nitrogen-oxygen-argon-and-air
 - **[R12]** C. R. Wilke, *A Viscosity Equation for Gas Mixtures*, *Journal of Chemical Physics* **18** (1950), 517–519. Original **viscosity** mixing rule and factor. https://doi.org/10.1063/1.1747673
 - **[R13]** Wassiljewa–Mason–Saxena-type **thermal conductivity** mixing rule. IDAES documentation, *Wassiljewa-Mason-Saxena Method*: https://idaes-pse.readthedocs.io/en/2.7.0/explanations/components/property_package/general/transport_properties/thermal_conductivity_wms.html
-- **[R14]** Incropera, DeWitt, Bergman and Lavine, *Fundamentals of Heat and Mass Transfer*, 6th ed., Chapters 7–9. [Handbook text](https://ndl.ethernet.edu.et/bitstream/123456789/88043/20/Frank%20P%20Incropera%20Fundamentals%20of%20heat%20and%20mass%20transfer%20%202007.pdf)
+- **[R14]** F. P. Incropera, D. P. DeWitt, T. L. Bergman and A. S. Lavine, *Fundamentals of Heat and Mass Transfer*, 6th ed., Wiley, 2007, ISBN 978-0-471-45728-2, Chapters 7–9.
 - **[R15]** ASTM C680-08, Eq. 28, mixed convection combination used as a documented adaptation to the free surface; *Handbook of Heat Transfer*, Eq. 4.153, for the alternative maximum rule.
 - **[R16]** H. J. H. Brouwers and A. K. Chesters, *The classical film model for heat and mass transfer in evaporating and condensing systems*, International Journal of Heat and Mass Transfer 35 (1992), 1–11. https://ris.utwente.nl/ws/files/6856619/Journal5New2.pdf
 - **[R17]** CIBSE, *Guide C*, 2007, Section 3.3.4.7, reference water-surface emissivity and radiative heat balance.
@@ -32,6 +32,13 @@ Every group below identifies the source of a constitutive model, numerical algor
 
 - **[R21]** IAPWS R6-95(2018), *Revised Release on the IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientific Use*. Provides the underlying vapor property formulation, here evaluated at a prescribed dilute reference density. https://www.iapws.org/relguide/IAPWS-95.html
 - **[R22]** Idaho National Laboratory, MOOSE/Cardinal documentation, *IdealGasMixtureFluidProperties*, which explicitly distinguishes Wilke's viscosity rule from Mason–Saxena's thermal-conductivity rule with the same simplified interaction factor. https://mooseframework.inl.gov/cardinal/source/fluidproperties/IdealGasMixtureFluidProperties.html
+
+## Free-surface evaporation alternatives
+
+- **[R25]** C. Rohwer, *Evaporation from Free Water Surfaces*, U.S. Department of Agriculture, Technical Bulletin No. 271 (1931), Eq. (6). Source of the `rohwer` option and of the wind term in `sr` and `sr-q`.
+- **[R26]** P. J. Ryan and D. R. F. Harleman, *An Analytical and Experimental Study of Transient Cooling Pond Behavior*, MIT Ralph M. Parsons Laboratory, Report No. 161 (1973). https://dspace.mit.edu/entities/publication/325aa8bf-471d-45e9-b056-c9e62588c5b3
+- **[R27]** E. E. Adams, D. J. Cosler and K. R. Helfrich, *Evaporation from heated water bodies: Predicting combined forced plus free convection*, Water Resources Research 26(3) (1990), 425–435. https://doi.org/10.1029/WR026i003p00425
+- **[R28]** M. M. Shah, *Further development and verification of the model for evaporation from pools*, Science and Technology for the Built Environment 29(1) (2023), 75–85. https://doi.org/10.1080/23744731.2022.2133854 . p. 75: the water temperature used in the method is the bulk water temperature.
 
 ## Numerical methods
 

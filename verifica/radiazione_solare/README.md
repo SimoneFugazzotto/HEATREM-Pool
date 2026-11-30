@@ -4,6 +4,8 @@ Data: 25 novembre 2026. Stato: studio preliminare numerico, non validazione sper
 ## Obiettivo e stato del codice
 Il codice HEATREM su main rappresenta una piscina stratificata a sei volumi, con evaporazione SR-Q, convezione e longwave (epsilon=0.96, T_r=20 °C). Il termine shortwave è assente. Il contributo solare deve essere separato dal longwave. Lo scopo è scegliere il modello più semplice per temperatura, evaporazione e livello, replicabile in CFD. Non modificare il solver principale finché la sensibilità non è confermata.
 
+Nota del 30 novembre 2026: dal 25 novembre (commit `da68ed0`) la legge di evaporazione di default è Shah. A vento nullo SR-q coincide esattamente con Shah (`correlations._evaporation_flux`), quindi questo studio, svolto a u = 0, non cambia.
+
 ## Stato dell'arte
 - TRNSYS Type 144: guadagno solare globale da irraggiamento orizzontale e assorbimento effettivo; modello a temperatura uniforme. Manuale: https://sel.me.wisc.edu/trnsys/components/type144-manual.pdf
 - EnergyPlus GroundHeatExchanger:Pond: modello lumped, ottica con riflessione/rifrazione e attenuazione, con scambiatore immerso. https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/heat-exchangers.html

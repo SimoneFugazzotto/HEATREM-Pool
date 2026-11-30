@@ -1,5 +1,10 @@
 # Scambi della superficie libera con l'ambiente
 
+> Nota storica (30 novembre 2026). Questa nota descrive la fase con piscina
+> uniforme e nomi italiani dei parametri. Il modello attuale (piscina
+> stratificata, leggi di evaporazione selezionabili, Shah di default, nomi
+> inglesi) e descritto nel [capitolo 6 del manuale](../model/06-atmosphere.md).
+
 La piscina resta uniforme: Ts = T_piscina. La superficie e esposta, senza
 schermatura del bordo. La serpentina resta nel piano orizzontale, con luce
 inferiore di 5 cm. Questa modifica aggiunge convezione sensibile e

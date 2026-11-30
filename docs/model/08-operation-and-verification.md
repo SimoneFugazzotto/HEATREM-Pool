@@ -121,7 +121,9 @@ The program writes the selected fields to semicolon-separated CSVs and accompany
 
 ## 8.4 Numerical verification already documented
 
-The numerical verification reports in §verifica/§ document conservation tests, the conservative mixing algorithm, event localization, and temporal/spatial refinement. In the stored **heating** configurations, six vertical volumes and twenty volumes gave very similar results because the top region mixed; the agreement does not necessarily extend to stable cooling stratification [S2]. The time-step sensitivity report also compares 30 s, 15 s and 7.5 s for a previously configured 8 m case. These archived results describe the configurations used at the time; runs with the updated supply/return lengths must be recalculated.
+The numerical verification reports in [`verifica/`](../../verifica/README.md) document conservation tests, the conservative mixing algorithm, event localization, and temporal/spatial refinement. In the stored **heating** configurations, six vertical volumes and twenty volumes gave very similar results because the top region mixed; the agreement does not necessarily extend to stable cooling stratification [S2]. The time-step sensitivity report also compares 30 s, 15 s and 7.5 s for a previously configured 8 m case. These archived results describe the configurations used at the time; runs with the updated supply/return lengths must be recalculated.
+
+The six approved eight-hour cases used for the presentation figures (`presentation/data/cases/thermal_*`) already use the 15/14 m geometry. On 30 November 2026 they were rerun with the current code and default settings (Shah evaporation, `correlation_validity = 'stop'`) by `verifica/reproduce_approved_cases.py`: all six completed eight hours, and the largest relative difference from the stored CSVs was 2.7×10⁻⁶. See the [verification index](../../verifica/README.md#current-code-reproduction-of-the-approved-cases).
 
 ## 8.5 Model scope and unresolved parameters
 

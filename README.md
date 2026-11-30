@@ -53,15 +53,26 @@ The following values are the current default inputs, not necessarily final facil
 | Initial circuit water temperature | 30 °C |
 | Initial pool and wall temperature | 20 °C |
 | Ambient temperature | 20 °C |
-| Relative humidity | 50% |
+| Relative humidity $\varphi$ | 0.50 |
 | Imposed wind speed | 0 m/s |
 | Requested simulation duration | 8 h |
 
 The default pool has six volumes: four below the tube band, one within it and one above it. The main outputs include circuit and wall temperatures, pool temperature profiles, heat-transfer rates, evaporation rate, cumulative water loss, water level and conservation diagnostics.
 
+## Repository map
+
+| Path | Content | Status |
+| --- | --- | --- |
+| `config.py`, `main.py`, `solver.py`, `pool.py`, `correlations.py` | Model inputs, entry point and solver | Current |
+| `run_plots.py`, `heatrem_style.py` | Figures of an ordinary run ([description](docs/PLOTS.md)) | Current |
+| [`docs/`](docs/README.md) | Technical manual, symbols index, figures, open questions | Current; design notes in `docs/design/` are in Italian and partly historical |
+| [`presentation/`](presentation/README.md) | Approved datasets, figure recipes and assets for slides | Current |
+| [`verifica/`](verifica/README.md) | Numerical verification tools and reports | Tools current; reports in Italian, from earlier geometry |
+| [`archivio/`](archivio/LEGGIMI.md) | Earlier implementations kept for traceability (Italian) | Historical; used only by two verification tools |
+
 ## Run
 
-Create a dedicated environment, install requirements and edit `config.py`:
+Create a dedicated environment, install the requirements and edit `config.py`:
 
 ```powershell
 python -m venv .venv
@@ -85,18 +96,19 @@ The VS Code workspace launches `main.py` with that environment.
 Uniform cases use adaptive LSODA. Stratified cases use coupled backward Euler
 with conservative instantaneous mixing and an ONB selector fixed for each step.
 
-
 ## Results
 
 Each run writes `input.json`, semicolon-separated UTF-8 CSVs and PNG figures.
 Uniform outputs are under `results/atmospheric_exchange/`; stratified outputs
 are under `results/stratification/`, separated by layer count, step limit,
-mixed-convection policy and wind speed. New field and file names are English.
+mixed-convection policy, wind speed and evaporation law. Output fields are
+defined in [Section 8.3](docs/model/08-operation-and-verification.md#83-output-fields--definitions-and-units)
+of the manual; the figures are described in [docs/PLOTS.md](docs/PLOTS.md).
 
 `DURATION_COMPLETED` means the requested duration was reached. Other event values
-identify an earlier physical or empirical boundary. Set `correlation_validity`
-in [`config.py`](config.py) to `'warn'` to continue with a textual warning.
-The default, `'stop'`, halts at the first detected range limit. See the
+identify an earlier physical or empirical boundary. The default
+`correlation_validity = 'stop'` halts at the first detected range limit;
+`'warn'` continues with a textual warning. See the
 [checked ranges and model assumptions](docs/model/08-operation-and-verification.md#empirical-validity-and-model-limits).
 
 ## Verification
@@ -104,19 +116,14 @@ The default, `'stop'`, halts at the first detected range limit. See the
 ```powershell
 .\.venv\Scripts\python.exe verifica/stratification.py --quick
 .\.venv\Scripts\python.exe verifica/atmospheric_exchange.py --correlations-only
-.\.venv\Scripts\python.exe verifica/english_equivalence.py
+.\.venv\Scripts\python.exe verifica/english_equivalence.py --quick
 ```
 
-The translation-equivalence tool is a historical regression check. It compares all six eight-hour cases against frozen Git revision
-`1a85273`; append `--quick` for one minute per case. The revision must exist in
-local Git history. See the [translation report](docs/review/ENGLISH_TRANSLATION.md).
-
-Full campaigns and refinement tools are in `verifica/`. Historical reports,
-design notes, archived sources and reference datasets retain their original
-language and schemas. New schemas are documented in
-[english_names.json](docs/review/english_names.json); old datasets are not rewritten.
-The legacy comparison is guarded because its physics predates atmospheric exchange.
-Numerical verification does not constitute experimental validation. The technical manual identifies previous verification reports that predate the current 15/14 m geometry; check the recorded inputs and provenance before interpreting saved results. See [open technical questions](docs/review/OPEN_QUESTIONS.md).
+These checks verify that the implemented equations are solved consistently;
+they are not experimental validation. The [verification index](verifica/README.md)
+describes each tool and report. The stored verification reports predate the
+current 15/14 m circuit geometry; check the recorded inputs before interpreting
+saved results. See [open technical questions](docs/review/OPEN_QUESTIONS.md).
 
 ## Reproducible presentation figures
 
@@ -125,42 +132,6 @@ are in [presentation/](presentation/README.md). `python presentation/build.py`
 regenerates figures from approved CSVs without simulations. Only an explicit
 `python presentation/run.py` calculates the required cases; generated runs stay
 under ignored `results/presentation/`. The ordinary `main.py` workflow is unchanged.
-
-## Plotting details
-
-### Plot palette
-
-Ordinary `main.py` plots use the shared `heatrem_style.py` palette. The default
-curve order is blue, brick red, teal green, ochre, grey. Reference coil lengths
-8/10/12 m retain blue/red/green even when selected separately or reordered.
-Temperature components use consistent physical roles (surface/pool blue, mean
-or inner wall ochre, bottom or hot inlet red) and line styles. The style applies
-inside plotting only; model inputs, CSV exports and numerical calculations are
-unchanged. Previously saved images keep their original appearance until redrawn.
-
-
-### Ordinary run figures
-
-`main.plots(runs)` uses `run_plots.py` and the common HEATREM palette to draw
-only the results supplied by the normal run. Output remains under the existing
-run-specific `results/.../images/` directory; CSV exports and solver behavior
-are unchanged. Titles are centered and legends placed below the axes.
-
-Alongside the existing diagnostics and combined coil/layer figures, PNG plots
-now include separate pool temperatures and vertical profiles for each coil,
-coil inlet/outlet comparisons, evaporation rate (solid, left) and cumulative
-mass (dashed, right), outer wall profiles with ONB dots, normalized ONB-active
-length, and surface losses versus coil heat with heating bands. Axes use the
-actual case duration and values. Uniform pools get a single temperature curve;
-no uniform reference or refinement simulations are launched automatically.
-
-Surface evaporative cooling subtracts the liquid enthalpy carried away from
-the outgoing vapor enthalpy. Pool heating includes that liquid enthalpy term
-and is not simply the time derivative of the remaining pool enthalpy.
-Circuit and wall heating is heater power minus coil-to-pool power. Hatching
-shows only positive heating contributions; curves retain their signed values.
-Correlation sweeps and refinement campaigns remain explicit presentation or
-verification tools. Existing saved images change only when plots are redrawn.
 
 ## Historical versions
 

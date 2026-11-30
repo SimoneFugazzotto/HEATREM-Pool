@@ -1,15 +1,14 @@
 # Working with Git on HEATREM
 
-The English implementation is the current `main`. The last Italian version is
-preserved by the `italian-before-english` tag, with its complete Git history.
-Open this folder or `HEATREM.code-workspace` in VS Code. The remote is
-https://github.com/SimoneFugazzotto/HEATREM.git.
+The current implementation is on `main`. The last Italian version is preserved
+by the `italian-before-english` tag, with its complete Git history. The remote
+is https://github.com/SimoneFugazzotto/HEATREM.git.
 
-The other local HEATREM checkout and its existing changes remain untouched.
-Use `git status` and `git diff` to review local changes. Commit and push remain
-explicit user actions. Publication of this translation was authorized on
-17 November 2026.
+Open this folder or `HEATREM.code-workspace` in VS Code. Use `git status` and
+`git diff` to review local changes before committing.
 
-Historical sources stay in `archivio/`. Scientific environments, generated
-results, caches and logs are excluded from version control. Run and verify
-the model as described in the [project README](../README.md).
+Historical sources stay in `archivio/`. Python environments, generated
+results, caches and logs are excluded from version control (see `.gitignore`).
+Run and verify the model as described in the [project README](../README.md).
+Update the manual and the related tests in the same pull request as any change
+to the numerical model ([Section 8.6](model/08-operation-and-verification.md#86-scientific-versioning)).

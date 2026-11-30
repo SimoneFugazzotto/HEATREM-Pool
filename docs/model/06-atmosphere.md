@@ -48,29 +48,34 @@ e_{\rm forced}=5\times10^{-5}\max(p_{v,s}-p_{v,a},0)
 
 The selector supplies the surface mass flux $e$ in kg/(m² h). Here $\Delta p=\max(p_{v,s}-p_{v,a},0)$ in Pa.
 
-| Option | Flux law |
-|---|---|
-| `shah` | Larger of the Shah natural and forced terms. |
-| `rohwer` | $e_R=(1.37511\times10^{-4}+8.24938\times10^{-5}u)\Delta p$. |
-| `sr` | Larger of Shah natural and Rohwer. |
-| `sr-q` | Shah at exactly $u=0$. SR at $u>0$. |
-| `ryan-harleman` | Add the natural and forced coefficients below. |
-| `adams` | Combine the same coefficients in quadrature. |
+| Option | Flux law | Source |
+|---|---|---|
+| `shah` (default) | Larger of the Shah natural and forced terms, (6.3)–(6.4). | [R10] |
+| `rohwer` | $e_R=(1.37511\times10^{-4}+8.24938\times10^{-5}u)\Delta p$. | [R25], Eq. (6), converted to SI |
+| `sr` | Larger of Shah natural (6.3) and Rohwer. | HEATREM combination |
+| `sr-q` | Shah at exactly $u=0$; SR at $u>0$. | HEATREM combination |
+| `ryan-harleman` | Sum of the natural and forced coefficients below. | [R26], [R27] |
+| `adams` | Same coefficients combined in quadrature (simplified form). | [R27] |
 
 Ryan–Harleman and Adams use the coefficients
 $2.7[\max(T_{v,s}-T_{v,a},0)]^{1/3}$ and $3.1u$, with
 $T_v=T/(1-0.378p_v/p_a)$ and $T$ in kelvin. Multiply the combined coefficient
 by $\Delta p/100$ to obtain the latent heat flux in W/m². Recover $e$ by
-multiplying by 3600 and dividing by the benchmark approximation
-$h_{fg}=2.501\times10^6-2361T_s$ in J/kg, with $T_s$ in °C.
-[Ryan and Harleman (1973)](https://dspace.mit.edu/entities/publication/325aa8bf-471d-45e9-b056-c9e62588c5b3)
-[Adams, Cosler and Helfrich (1990)](https://doi.org/10.1029/WR026i003p00425)
+multiplying by 3600 and dividing by the approximation
+$h_{fg}=2.501\times10^6-2361T_s$ in J/kg, with $T_s$ in °C. The `adams` option
+is a simplified quadrature of these two coefficients; the complete
+formulation of Adams, Cosler and Helfrich [R27] is not implemented.
 
-The HEATREM evaporation benchmark (revision 04) reports SR-q mean absolute
-percentage errors of 21.6% with equal weight per series and 17.2% with equal
-weight per measurement. SR-q uses the reported zero wind speed as a proxy
-for quiet air. The switch at zero is discrete, so the `sr` option is useful
-for comparing the effect of retaining Rohwer's intercept in outdoor calm.
+SR and SR-q are HEATREM combinations, not published correlations. SR replaces
+Shah's wind term with Rohwer's linear wind law. Rohwer's zero-wind intercept
+represents outdoor calm rather than still air, so SR-q uses the full Shah law
+when the imposed wind is exactly zero. The switch at $u=0$ is discrete. Both
+options are retained only for comparison with the default `shah`.
+
+**Comparison with measured evaporation.** A comparison of these options with
+published evaporation measurements is in progress. Its datasets, scripts and
+results are not yet in this repository, so no accuracy figures are reported
+here (see [OQ-11](../review/OPEN_QUESTIONS.md)).
 
 Every option supplies the same mass and energy balance:
 
@@ -85,7 +90,7 @@ $\dot m_{\rm ev}$ is the mass lost by the pool [kg/s]; $\dot Q_v$ is the corresp
 
 **Applicability:** HEATREM uses the Shah envelope in ASHRAE Table 3 for Shah and as a conservative guard for the Shah-based hybrids SR and SR-q. Rohwer, Ryan–Harleman and Adams have no law-specific empirical range checks in the solver. Physical limits, including the onset of net condensation, apply to all options. See [Section 8](08-operation-and-verification.md#empirical-validity-and-model-limits).
 
-**Which temperature enters Shah?** The method takes the **water-surface temperature** $T_s$; HEATREM uses the uppermost **water-volume bulk temperature** as its approximation. It does **not** introduce a second, explicitly solved temperature on the liquid side of the surface. The temperature $T_f$ in Section 6.3 describes the **air/vapor-side gas film for sensible convection**, not a cooler liquid-film temperature. These two uses of “film” must be distinguished.
+**Which temperature enters Shah?** Shah (2023) states that the water temperature used throughout his method is the **bulk water temperature** [R28, p. 75]. HEATREM uses the bulk temperature of the uppermost water volume as $T_s$. In the uniform model this equals the pool bulk temperature. In the stratified model the two can differ when colder water remains below the coil: in the stored eight-hour stratified case with $L=8$ m, the final top-volume temperature is 78.28 °C and the mass-averaged pool temperature is 75.36 °C (`presentation/data/cases/thermal_stratified_L8/csv/transient_L8m.csv`, columns `T_s_C` and `T_p_C`). Which of the two better represents Shah's bulk temperature in a stratified pool is an open modeling choice ([OQ-05](../review/OPEN_QUESTIONS.md)). The model does **not** introduce a second, explicitly solved temperature on the liquid side of the surface. The temperature $T_f$ in Section 6.3 describes the **air/vapor-side gas film for sensible convection**, not a cooler liquid-film temperature. These two uses of “film” must be distinguished.
 
 **Possible liquid-side refinement (not implemented).** An explicit cooler liquid interfacial temperature could initially reduce vapor pressure and evaporation. The resulting reduction of evaporative cooling would tend to raise the pool temperature and partially offset the original reduction in evaporation. This is a plausible **negative feedback**, not a proof that results must be identical. A preliminary comparison reported by the reviewer found a difference of approximately 4.8 kg in eight-hour evaporation; its exact equations, initial conditions and outputs have not been recovered, so this value is recorded as **unverified**, not as a validated HEATREM result ([OQ-05](../review/OPEN_QUESTIONS.md)).
 
@@ -256,4 +261,4 @@ The net radiative heat loss to an equivalent isothermal radiative surrounding [R
 
 Both sensible and radiative powers are signed positive **out of the pool**; they can become negative when the surroundings heat the water.
 
-**Implementation:** correlations.py, evaporation, moist_air_properties, atmospheric_heat_transfer, combine_convection, F_A. Bibliography: [R10–R17](09-references.md).
+**Implementation:** correlations.py, evaporation, moist_air_properties, atmospheric_heat_transfer, combine_convection, F_A. Bibliography: [R10–R17, R25–R28](09-references.md).

@@ -156,18 +156,21 @@ PDF export is needed. Selected PNG/SVG files are in `assets/evaporation/`.
 L = 10 m figure from the shared stratified case, with its legend below the plot.
 Evaporation is cooling of the remaining liquid, not total outgoing vapor enthalpy:
 
-\[
-\dot Q_{\mathrm{ev,cool}}=\dot m_{\mathrm{ev}}(h_v-h_s).
-\]
+```math
+\dot Q_{\mathrm{ev,cool}}=\dot m_{\mathrm{ev}}(h_v-h_s),
+```
+
+where $h_v$ is the specific enthalpy of the outgoing vapor and $h_s$ the
+specific enthalpy of the liquid in the uppermost pool volume.
 
 The light-blue hatched gap is labelled Pool heating, with the same convention
 as the supplied energy-partition bar:
 
-\[
+```math
 \dot Q_{\mathrm{heat}}=\dot Q_p-\dot Q_{\mathrm{ev,cool}}
 -\dot Q_{\mathrm{conv}}-\dot Q_{\mathrm{rad}}
 =\frac{dE_{\mathrm{pool}}}{dt}+\dot m_{\mathrm{ev}}h_s.
-\]
+```
 
 It is not an additional atmospheric loss, and it is not the derivative of
 energy stored in the remaining variable-mass water inventory. Only its positive
