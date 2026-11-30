@@ -52,4 +52,4 @@ Confrontare la riduzione degli errori con il primo ordine temporale previsto.
 Con piscina uniforme, confronto diretto con il solver precedente su 8 ore: max delta T piscina 1.26334e-11 C, max delta massa evaporata 4.87432e-11 kg.
 Le verifiche degli scambi atmosferici restano separate e usano il modello uniforme.
 
-Confronto della riduzione a sei volumi: [RIDUZIONE_STRATI_ESITO.md](RIDUZIONE_STRATI_ESITO.md).
+Confronto della riduzione a sei volumi: [RIDUZIONE_STRATI_ESITO.md](../archivio/documenti_sviluppo/verifica/RIDUZIONE_STRATI_ESITO.md).

@@ -30,7 +30,7 @@ strati conservano la risoluzione di 1.25 cm gia confrontata con otto strati.
 In presenza di gradienti stabili nella regione superiore, per esempio in
 raffreddamento, un solo strato sopra limita invece la risoluzione del profilo.
 Il confronto diretto 6/20 volumi e in
-[verifica/RIDUZIONE_STRATI_ESITO.md](../../verifica/RIDUZIONE_STRATI_ESITO.md).
+[verifica/RIDUZIONE_STRATI_ESITO.md](../verifica/RIDUZIONE_STRATI_ESITO.md).
 
 Evaporazione Shah, convezione atmosferica e irraggiamento usano invece la
 temperatura dell'ultimo strato. Il valore storico `T_piscina_C` diventa la
