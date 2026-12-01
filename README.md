@@ -17,7 +17,7 @@ The model represents one equivalent closed water circuit with imposed pressure, 
 | Circuit water | One-dimensional finite-volume enthalpy transport |
 | Submerged tube wall | Two radial thermal nodes per axial cell |
 | Open pool | Well-mixed or vertically stratified water, with a variable free-surface level |
-| Atmosphere | Evaporation, convection and thermal radiation at the free surface |
+| Atmosphere | Evaporation, convection and longwave radiation at the free surface. Configurable solar shortwave heating in the pool |
 
 Water properties are evaluated using IAPWS-IF97. Shah is the default evaporation correlation; alternative correlations are available for sensitivity studies. The heat delivered to the pool is calculated by the coupled model and is not imposed independently of the circuit and wall.
 
@@ -83,6 +83,8 @@ python -m venv .venv
 On Windows, `run_windows.bat` runs the same entry point using `.venv`.
 The VS Code workspace launches `main.py` with that environment.
 
+For solar sensitivity, set `solar_irradiance_W_m2` and select `solar_model` in `config.py`. The `volumetric` reference uses a provisional effective absorptance of 0.60. See [Shortwave radiation](docs/model/06-atmosphere.md#66-absorbed-shortwave-radiation).
+
 ## Source files
 
 | File | Role |
@@ -134,4 +136,4 @@ under ignored `results/presentation/`. The ordinary `main.py` workflow is unchan
 
 ## Versions and Git
 
-The current implementation is on `main`. The last Italian version is preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM-Pool/tree/italian-before-english). Earlier implementations, development notes and the translation record are in [`archivio/`](archivio/LEGGIMI.md); they are not the current model. Python environments, generated results, caches and logs are excluded from version control (`.gitignore`). Update the manual and the related tests in the same commit or pull request as any change to the numerical model.
+The reference implementation is on `main`. The `ambient-sensitivity` branch adds shortwave solar forcing for sensitivity studies. The last Italian version is preserved at the tag [italian-before-english](https://github.com/SimoneFugazzotto/HEATREM-Pool/tree/italian-before-english). Earlier implementations, development notes and the translation record are in [`archivio/`](archivio/LEGGIMI.md); they are not the current model. Python environments, generated results, caches and logs are excluded from version control (`.gitignore`). Update the manual and the related tests in the same commit or pull request as any change to the numerical model.

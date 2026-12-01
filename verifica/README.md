@@ -10,6 +10,7 @@ reports are in Italian; this index is the English entry point.
 |---|---|---|
 | `python verifica/stratification.py --quick` | Twelve structural tests of the stratified pool: conservative mixing, variable $c_p$, Jacobian against independent finite differences, stopping events, tube uncovering | about 15 s |
 | `python verifica/atmospheric_exchange.py --correlations-only` | Ten tests of the free-surface correlations: Shah against the archived source, evaporation-law selection, Ackermann factor, gas-mixture properties, signs, validity policy | about 4 s |
+| `python verifica/test_solar.py` | Shortwave partition, heat deposition, hourly forcing, energy and mass balances, CSV and figure exports | about 30–50 s |
 | `python -m pytest presentation/tests` | Integrity of the approved presentation datasets and figure recipes (requires `pytest`) | about 6 s |
 | `python verifica/reproduce_approved_cases.py` | Reruns the six approved eight-hour cases and compares them with the stored CSVs (see below) | about 6 min |
 
@@ -36,7 +37,8 @@ in [`archivio/documenti_sviluppo/verifica/`](../archivio/documenti_sviluppo/READ
 
 | Folder | Content | Status |
 |---|---|---|
-| [radiazione_solare/](radiazione_solare/README.md) | Reduced-order sensitivity of pool temperature and evaporation to absorbed solar radiation (Italian) | Preliminary; coil power imposed from a stored case, not a coupled solver result ([OQ-12](../docs/OPEN_QUESTIONS.md)) |
+| [radiazione_solare/](radiazione_solare/README.md) | Reduced-order sensitivity of pool temperature and evaporation to absorbed solar radiation (Italian) | Preliminary, with coil power imposed from a stored case |
+| [Solar benchmark](SOLAR_BENCHMARK.md) | Hourly versus constant solar forcing and nine-band versus linear deposition | Coupled numerical comparison |
 
 ## Current-code reproduction of the approved cases
 

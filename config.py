@@ -54,6 +54,14 @@ mixed_convection_model = 'combined'  # 'combined' or 'maximum'
 T_r_C = 20.0     # effective temperature of the radiative surroundings
 epsilon = 0.96
 
+# Incident global horizontal shortwave below any external shading, held constant.
+solar_irradiance_W_m2 = 0.0
+# 'volumetric', 'surface' (top layer), 'hybrid' (half each), 'bottom', or 'spectral'
+solar_model = 'volumetric'
+solar_absorptance = 0.60    # provisional fraction of incident power; None selects the spectral reference
+solar_albedo = 0.06          # effective broadband reflection at the air-water surface
+solar_floor_heat_fraction = 0.0  # spectral model only: fraction of floor power returned to water
+
 # Coil physics: natural convection, Bergles-Rohsenow ONB,
 # and PRHR/Rohsenow subcooled boiling.
 C_sf = 0.013               # provisional fluid/surface coefficient to be assessed

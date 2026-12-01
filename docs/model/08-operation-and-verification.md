@@ -23,6 +23,8 @@ The program reads input parameters from config.py. The table below describes the
 | Pool atmospheric pressure, air temperature, relative humidity | 101325 Pa; 20 °C; 0.50 |
 | Wind speed and radiative temperature | 0 m/s; 20 °C |
 | Surface emissivity | 0.96 |
+| Incident horizontal shortwave, effective albedo, fraction of floor power returned as heat | 0 W/m², 0.06, 0.0 |
+| Shortwave deposition and provisional effective absorptance | `volumetric` with 0.60 |
 | Rohsenow $C_{sf}$ and exponent $n_R$ | 0.013; 1 |
 | Simulation duration and output interval | 8 h; 120 s |
 | Maximum stratified time step / overall maximum step | 30 s / 30 s (numerical upper bounds, not fixed solver steps) |
@@ -42,6 +44,8 @@ python main.py
 
 This creates separate outputs for each requested coil length. A configuration JSON accompanies the saved numerical results. For stratified output the directory includes pool layer count, integration step, wind and mixed-convection option.
 
+For a solar run, set **solar_irradiance_W_m2** in config.py to the horizontal irradiance reaching the water surface. Set **solar_model** to `volumetric`, `surface`, `hybrid`, `bottom` or `spectral`. Volumetric, hybrid and bottom runs have distinct output folders. The input JSON records the selected parameters. [Section 6.6](06-atmosphere.md#66-absorbed-shortwave-radiation) describes the heat deposition in each case.
+
 ## 8.3 Output fields — definitions and units
 
 The fields listed here are the results returned by `solver.simulate` and used by `main.py`. **Bold fields** are usually the most useful when evaluating pool heat rejection and evaporation. For the source names and data shapes, the authoritative definition is the return dictionary at the end of `solver.simulate`.
@@ -59,6 +63,10 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | **m_dot_ev_kg_s** | kg/s | Instantaneous evaporation mass rate |
 | **H_m** | m | Elevation of the liquid free surface above the pool floor |
 | **Q_p_W** | W | Total tube **outer-wall-to-pool** heat-transfer rate |
+| **Q_solar_W**, **E_solar_J** | W, J | Total solar heat into water and its integral since the initial instant |
+| Q_solar_incident_W, Q_solar_reflected_W | W | Horizontal incident power over the pool and the portion reflected at the free surface |
+| Q_solar_floor_W, Q_solar_floor_return_W | W | In the spectral model, power reaching the floor and immediate heat return. With fixed effective absorptance, unallocated shortwave power and zero separate return |
+| Q_solar_layers_W | W | Solar heat by layer, ordered from bottom to surface, including any floor heat return |
 | **Q_i_W** | W | Total circuit-fluid-to-inner-wall heat-transfer rate |
 | **Q_w_storage_W** | W | Net thermal accumulation rate in the tube wall, $Q_i-Q_p$ |
 | **R_E_J** | J | Total energy-conservation residual from (7.6) |

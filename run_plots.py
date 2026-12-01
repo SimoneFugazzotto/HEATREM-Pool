@@ -74,17 +74,21 @@ def draw(runs,folder,parameters):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     if not runs:return
     colors=length_colors(r['L'] for r in runs)
-    for key,scale,label,name,title in [
+    histories = [
         ('T_p_C',1,'Pool water temperature [°C]','pool_temperature','Pool mean temperature'),
         ('T_s_C',1,'Water temperature [°C]','surface_temperature','Water surface temperature'),
         ('Q_p_W',.001,'Power [kW]','pool_power','Coil to pool heat rate'),
         ('Q_w_storage_W',.001,'Power [kW]','wall_storage','Wall thermal storage rate'),
         ('Q_conv_W',.001,'Power [kW]','surface_convection','Surface convection'),
-        ('Q_rad_W',.001,'Power [kW]','surface_radiation','Surface radiation'),
+        ('Q_rad_W',.001,'Power [kW]','surface_radiation','Net longwave radiation'),
         ('M_ev_kg',1,'Evaporated water [kg]','evaporated_mass','Cumulative evaporation'),
         ('H_m',100,'Water level [cm]','pool_level','Pool water level'),
         ('onb_length_m',1,'ONB active coil length [m]','onb_length','ONB active coil length'),
-        ('R_E_J',1,'Energy balance residual [J]','energy_balance','Energy balance residual')]:
+        ('R_E_J',1,'Energy balance residual [J]','energy_balance','Energy balance residual')]
+    if any(np.any(r.get('Q_solar_incident_W', 0)) for r in runs):
+        histories.append(('Q_solar_W', .001, 'Power [kW]', 'solar_absorbed',
+                          'Absorbed shortwave radiation'))
+    for key,scale,label,name,title in histories:
         fig,ax=_figure(title,label)
         for r in runs:_line(ax,r,r[key]*scale,colors[r['L']],label=f'L = {r["L"]:g} m')
         _legend(fig,ax);_save(fig,folder,name)
@@ -152,19 +156,25 @@ def draw(runs,folder,parameters):
         ax.axhline(r['T_ONB_C'][-1],color=GRAY,ls='--',label=r'$T_{\mathrm{ONB}}$')
         _legend(fig,ax,2);_save(fig,folder,f'outer_wall_profile_{tag}')
 
-        fig,ax=_figure(f'Surface losses vs. coil heat, L = {L:g} m','Power [kW]')
+        solar = np.asarray(r.get('Q_solar_W', np.zeros_like(r['time_s'])))/1000
+        sunny = bool(np.any(solar))
+        title = 'Pool energy flows' if sunny else 'Surface losses vs. coil heat'
+        fig,ax=_figure(f'{title}, L = {L:g} m','Power [kW]')
         t=r['time_s']/3600
         evaporation=(r['Q_v_W']-r['m_dot_ev_kg_s']*r['h_layers_Jkg'][-1])/1000
         convection=r['Q_conv_W']/1000;radiation=r['Q_rad_W']/1000
         coil=r['Q_p_W']/1000;heater=parameters.Q_H_kW
-        ax.stackplot(t,evaporation,convection,radiation,colors=[BLUE,METAL,HEAT],alpha=.85,labels=['Evaporation','Convection','Radiation'])
+        ax.stackplot(t,evaporation,convection,radiation,colors=[BLUE,METAL,HEAT],alpha=.85,labels=['Evaporation','Convection','Longwave radiation'])
         ax.plot(t,coil,color=INK,label='Coil to pool')
+        pool_input = coil + solar
+        if sunny:
+            ax.plot(t, solar, color=TEAL, label='Absorbed solar')
+            ax.plot(t, pool_input, color=INK, ls='--', label='Total pool input')
         losses=evaporation+convection+radiation
-        ax.fill_between(t,losses,coil,where=coil>=losses,interpolate=True,facecolor='#7fb0c633',edgecolor='#7fb0c6',hatch='///',linewidth=0,label='Pool heating')
+        ax.fill_between(t,losses,pool_input,where=pool_input>=losses,interpolate=True,facecolor='#7fb0c633',edgecolor='#7fb0c6',hatch='///',linewidth=0,label='Pool heating')
         ax.fill_between(t,coil,heater,where=heater>=coil,interpolate=True,facecolor='#68798524',edgecolor=GRAY,hatch='\\\\\\',linewidth=0,label='Circuit and wall heating')
         ax.axhline(heater,color=GRAY,ls='--',lw=.8)
         ax.text(.99,1.025,f'Heater power, {heater:g} kW',transform=ax.transAxes,ha='right',fontsize=8,color=GRAY)
-        handles,_=ax.get_legend_handles_labels()
-        _legend(fig,ax,3,[handles[i] for i in [0,4,1,5,2,3]])
+        _legend(fig,ax,3)
         ax.set_ylim(bottom=min(0,float(np.min(losses)),float(np.min(coil))))
         _save(fig,folder,f'surface_losses_{tag}')

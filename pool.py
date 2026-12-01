@@ -10,6 +10,24 @@ import numpy as np
 from scipy.optimize import root
 
 
+# Paulson–Simpson nine-band fit, coefficients as tabulated by Yang et al. (2017).
+_SHORTWAVE_WEIGHTS = np.array([.237, .360, .179, .087, .080, .0246, .025, .007, .0004])
+_SHORTWAVE_ABSORPTION_M_INV = np.array([.02874, .4405, 31.75, 182.5, 1201., 7937., 3195., 12790., 69440.])
+
+
+def shortwave_heating(z_faces_m, entering_W, floor_heat_fraction):
+    """Return absorbed layer powers (bottom first) and power reaching the floor."""
+    # Collapse any exposed faces reached by solver trials at the uncovering event.
+    depth_m = np.maximum(z_faces_m[-1]-z_faces_m, 0.0)
+    through_faces_W = entering_W * (
+        np.exp(-depth_m[:, None]*_SHORTWAVE_ABSORPTION_M_INV) @ _SHORTWAVE_WEIGHTS
+    )
+    layer_power_W = np.diff(through_faces_W)
+    floor_power_W = through_faces_W[0]
+    layer_power_W[0] += floor_heat_fraction*floor_power_W
+    return layer_power_W, floor_power_W
+
+
 def prepare_pool(c, L, table):
     """Layers run from floor to surface; one layer contains the full tube diameter."""
     area = c.b_m*c.l_m
@@ -212,7 +230,7 @@ def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capaci
 
 
 def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capacities, events, c,
-                     observe_step=None):
+                     observe_step=None, sources_at_time=None):
     """Advance implicit steps; save solved states without interpolating inversions."""
     end = c.duration_h*3600
     outputs = np.append(np.arange(0, end, c.output_interval_s), end)
@@ -226,11 +244,12 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
     stop = False
     for outlet in outputs[1:]:
         while t < outlet-1e-8:
-            dt = min(c.dt_max_s, c.dt_strat_max_s, outlet-t)
+            step_sources, boundary = (sources, outlet) if sources_at_time is None else sources_at_time(t)
+            dt = min(c.dt_max_s, c.dt_strat_max_s, outlet-t, boundary-t)
             before = np.array([e(t, y) for e in events])
             while True:
                 try:
-                    next_state, info = implicit_step(y, dt, sources, p, indices,
+                    next_state, info = implicit_step(y, dt, step_sources, p, indices,
                                                   circuit_masses, wall_capacities)
                     break
                 except (RuntimeError, ValueError, FloatingPointError) as error:
@@ -248,7 +267,7 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
                 low, high = 0., dt
                 for _ in range(36):
                     midpoint = (low+high)/2
-                    trial_state, details = implicit_step(y, midpoint, sources, p, indices,
+                    trial_state, details = implicit_step(y, midpoint, step_sources, p, indices,
                                                       circuit_masses, wall_capacities)
                     margins = np.array([e(t+midpoint, trial_state) for e in events])
                     if np.any(margins[crossed] < 0):

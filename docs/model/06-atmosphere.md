@@ -262,3 +262,34 @@ The net radiative heat loss to an equivalent isothermal radiative surrounding [R
 Both sensible and radiative powers are signed positive **out of the pool**; they can become negative when the surroundings heat the water.
 
 **Implementation:** correlations.py, evaporation, moist_air_properties, atmospheric_heat_transfer, combine_convection, F_A. Bibliography: [R10–R17, R25–R28](09-references.md).
+
+## 6.6 Absorbed shortwave radiation
+
+Set **solar_irradiance_W_m2** to the global horizontal shortwave irradiance incident on the free surface after any external shading. This scalar remains constant during a run. Use the average irradiance over the prescribed window when reducing hourly data to a steady condition. For a stratified pool, `simulate()` also accepts an hourly irradiance profile, as used in the [solar benchmark](../../verifica/SOLAR_BENCHMARK.md). The water albedo **solar_albedo** applies to shortwave radiation alone. Atmospheric longwave exchange uses Equation (6.14).
+
+The downward power at depth $d=H-z$ follows Beer–Lambert attenuation in nine spectral bands. The coefficients and weights come from the Paulson–Simpson approximation as tabulated by Yang et al. (2017, Table 1). Spectral attenuation accounts for rapid near-infrared absorption near the surface and deeper penetration at shorter wavelengths. A vertically resolved model is useful here because the pool is only 0.30 m deep and the grid follows the moving surface.
+
+**Equation (6.15)**
+
+~~~math
+P(d)=A_pG(1-\alpha)\sum_{b=1}^9w_b e^{-\mu_b d},
+\qquad \sum_{b=1}^9w_b=1.
+~~~
+
+$G$ is in W/m², $\alpha$ is the effective albedo, and $\mu_b$ is in m⁻¹. Absorbed power in a layer is the difference between the downward powers at its upper and lower faces. The sum over layers telescopes to $P(0)-P(H)$ and applies equally to the uniform pool as a single volume. The model uses a vertical column of water over the free-surface area and neglects direct interception by the coil and side walls.
+
+The floor receives $P(H)$. The configurable **solar_floor_heat_fraction** adds that fraction of $P(H)$ to the lowest water layer as immediate heat. This is an effective thermal boundary condition without a floor temperature state, delayed heat exchange or an upward reflected beam. The default of zero treats all floor-reaching power as outside the modeled water balance. A value of one gives the limit where all of it heats the water immediately. Incident power equals surface reflection plus net heat into the water plus unrecovered floor power.
+
+The spectral fit is a published approximation from water optics, and the broadband albedo of 0.06 is a provisional reference for water. Surface reflectance depends on sun angle and sky conditions. Water clarity and the floor's optical and thermal properties require HEATREM measurements for calibration. An overall pool absorptance, as used by Nouanegue et al., combines water and boundary effects and should not be applied on top of this partition.
+
+### Constant effective absorptance
+
+All constant-absorptance models add the same total power $Q_{\rm solar}=\eta A_pG$ to the pool. The `volumetric` model assigns $Q_i=Q_{\rm solar} V_i/\sum_j V_j$, using the instantaneous liquid volume $V_i$ with the coil volume excluded. The `surface` model places all the heat in the uppermost water volume. The `hybrid` model places half in the uppermost volume and distributes the other half by liquid volume. The `bottom` model places all the heat in the lowest water volume as a limiting case. [Conservative mixing](05-pool.md#53-stability-and-instantaneous-conservative-mixing) can subsequently redistribute heat if the profile becomes unstable. In a uniform pool all four models heat the single water volume.
+
+The provisional value of `solar_absorptance` is **0.60**. It is the midpoint rounded to one decimal place between **0.42**, the estimated direct absorption in 0.30 m of water below, and **0.85**, a value used in models of uncovered pools with light-coloured walls and floor. These are comparison cases. The effective coefficient for HEATREM still requires a measurement or characterization of the actual floor. [Buscemi et al. (2024), § 2.1.1](https://doi.org/10.1016/j.enconman.2024.118152)
+
+The effective fraction $\eta$ applies to incident power. Albedo accounts for the reflected part in the diagnostics. In the fixed-absorptance models the floor column reports the unallocated remainder $(1-\alpha-\eta)A_pG$. Use zero separate floor heat return with these models.
+
+For a 0.30 m reference depth, albedo 0.06 and zero return from the floor, the nine-band equation gives $\eta=(1-\alpha)\sum_b w_b(1-e^{-\mu_b H_0})=0.422610955689$. An independent calculation from the ASTM G173 global reference spectrum and Segelstein's liquid-water optical data gives 0.421 under the same depth and albedo assumptions. A constant-absorptance run holds its coefficient fixed as the level changes. Select `solar_model = 'spectral'` or set `solar_absorptance = None` to use the nine-band reference. [ASTM G173 spectrum](https://www.nlr.gov/grid/solar-resource/spectra-am1.5) · [Segelstein optical data](https://omlc.org/spectra/water/abs/segelstein81.html)
+
+**Implementation** in [pool.py](../../pool.py) and [solver.py](../../solver.py). See [Paulson and Simpson (1981)](https://doi.org/10.1029/JC086iC11p11044), [Yang et al. (2017), Table 1](https://publications.imp.fu-berlin.de/1930/1/lno10378.pdf), [Payne (1972)](https://doi.org/10.1175/1520-0469%281972%29029%3C0959%3AAOTSS%3E2.0.CO%3B2), [CE-QUAL-W2, Eq. 4-27](https://ce-qual-w2-erdc.github.io/cequalw2-docs/part2/04_temperature_and_water_quality_modeling/), [Subin et al. (2012)](https://doi.org/10.1029/2011MS000072), [Nouanegue et al. (2011)](https://publications.ibpsa.org/proceedings/bs/2011/papers/bs2011_1769.pdf) and [Lovell et al. (2019)](https://doi.org/10.1016/j.buildenv.2019.106167).

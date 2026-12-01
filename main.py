@@ -8,13 +8,22 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
 from correlations import evaporation_model
-from solver import CorrelationValidityError, simulate
+from solver import CorrelationValidityError, shortwave_model, simulate
 from heatrem_style import PLOT_STYLE
 from run_plots import draw as draw_run_plots
 
 # Keep results separate for different evaporation, convection and wind inputs.
 CASE = f'{config.mixed_convection_model}_wind{config.u_m_s:g}ms'.replace('.', 'p')
 CASE += f'_evap-{evaporation_model(config)}'
+if config.solar_irradiance_W_m2 > 0:
+    solar_case = (f'_solar-{config.solar_irradiance_W_m2:g}'
+                  f'_albedo-{config.solar_albedo:g}_floor-{config.solar_floor_heat_fraction:g}')
+    solar_model = shortwave_model(config)
+    if solar_model in ('volumetric', 'hybrid', 'bottom'):
+        solar_case += f'_{solar_model}'
+    if solar_model != 'spectral':
+        solar_case += f'_eta-{config.solar_absorptance:.12g}'
+    CASE += solar_case.replace('.', 'p')
 RESULTS = Path(__file__).resolve().parent/'results'/'atmospheric_exchange'/CASE
 if getattr(config, 'pool_model', 'uniform') == 'stratified':
     N_p = config.N_b+1+config.N_u
@@ -54,6 +63,12 @@ def export(r, folder=RESULTS/'csv'):
         'Q_rad_kW': r['Q_rad_W']/1000,
         'E_conv_MJ': r['E_conv_J']/1e6,
         'E_rad_MJ': r['E_rad_J']/1e6,
+        'Q_solar_kW': r['Q_solar_W']/1000,
+        'Q_solar_incident_kW': r['Q_solar_incident_W']/1000,
+        'Q_solar_reflected_kW': r['Q_solar_reflected_W']/1000,
+        'Q_solar_floor_kW': r['Q_solar_floor_W']/1000,
+        'Q_solar_floor_return_kW': r['Q_solar_floor_return_W']/1000,
+        'E_solar_MJ': r['E_solar_J']/1e6,
         'h_n_W_m2K': r['h_n_W_m2K'],
         'h_f_W_m2K': r['h_f_W_m2K'],
         'h0_W_m2K': r['h0_W_m2K'],
@@ -84,6 +99,7 @@ def export(r, folder=RESULTS/'csv'):
         'T_C': r['T_layers_C'].T.ravel(),
         'mass_kg': r['M_layers_kg'].T.ravel(),
         'h_J_kg': r['h_layers_Jkg'].T.ravel(),
+        'Q_solar_W': r['Q_solar_layers_W'].T.ravel(),
     })
     write_csv(folder/f'final_pool_profile_{tag}.csv', {
         'layer_from_bottom': np.arange(1,n+1),
@@ -122,6 +138,9 @@ def main():
     (RESULTS/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
     print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
     print(f'Evaporation: {evaporation_model(config)}')
+    if config.solar_irradiance_W_m2 > 0:
+        print(f'Incident solar irradiance: {config.solar_irradiance_W_m2:g} W/m2')
+        print(f'Solar model: {shortwave_model(config)}')
     print(f'Pool: {getattr(config,"pool_model","uniform")}')
     print(f'Correlation validity: {config.correlation_validity}')
     # Run an independent simulation for each configured coil length.

@@ -12,11 +12,21 @@ from correlations import (Table, liquid_water, saturation_temperature, vapor,
                           zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer,
                           onb_threshold, natural_convection_flux, correlation_checks, shah_input_checks,
                           GNIELINSKI_TRANSITION_RE, SHAH_BASED_EVAPORATION)
-from pool import prepare_pool, geometry, integrate_layers
+from pool import prepare_pool, geometry, integrate_layers, shortwave_heating
 
 
 class CorrelationValidityError(ValueError):
     """The initial state lies outside a checked empirical range in stop mode."""
+
+
+def shortwave_model(c):
+    """Resolve the configured model, including inputs saved before the selector."""
+    model = getattr(c, 'solar_model', 'surface')
+    if model not in ('volumetric', 'surface', 'hybrid', 'bottom', 'spectral'):
+        raise ValueError('Solar model: choose volumetric, surface, hybrid, bottom or spectral')
+    if getattr(c, 'solar_absorptance', None) is None:
+        return 'spectral'
+    return model
 
 
 def validate_input(c, L):
@@ -54,6 +64,18 @@ def validate_input(c, L):
         raise ValueError('Mixed convection: choose combined or maximum')
     if not 0 <= c.epsilon <= 1:
         raise ValueError('Water emissivity outside [0, 1]')
+    irradiance = getattr(c, 'solar_irradiance_W_m2', 0.0)
+    if not math.isfinite(irradiance) or irradiance < 0:
+        raise ValueError('Solar irradiance must be finite and nonnegative')
+    for name, default in (('solar_albedo', 0.06), ('solar_floor_heat_fraction', 0.0)):
+        if not 0 <= getattr(c, name, default) <= 1:
+            raise ValueError(f'{name} outside [0, 1]')
+    if shortwave_model(c) != 'spectral':
+        absorptance = c.solar_absorptance
+        if not 0 <= absorptance <= 1-getattr(c, 'solar_albedo', 0.06):
+            raise ValueError('Solar absorptance must lie between zero and one minus albedo')
+        if getattr(c, 'solar_floor_heat_fraction', 0.0) != 0:
+            raise ValueError('Constant solar absorptance requires zero floor heat return')
     if not math.isfinite(c.T_r_C) or c.T_r_C <= -273.15:
         raise ValueError('Invalid radiative temperature')
     if not 0.01 <= c.T_a_C <= 200 or not math.isfinite(c.u_m_s):
@@ -68,14 +90,19 @@ def validate_input(c, L):
             raise ValueError('Stratification requires positive bottom clearance and time step')
 
 
-def simulate(L, c=config):
+def simulate(L, c=config, *, solar_hourly_W_m2=None, solar_heating=shortwave_heating):
     """Simulate a coil of length L [m] using the parameters in c.
+
+    For a stratified pool, solar_hourly_W_m2 can override the scalar irradiance
+    with one value for each hour (including the final partial hour).
+    solar_heating maps face elevations and entry power to layer and floor powers.
 
     State-vector order:
     - n_circuit circuit-fluid specific enthalpies [J/kg];
     - n_layers pool enthalpies [J/kg], total pool mass [kg];
     - cumulative evaporated mass [kg] and outgoing vapor energy [J];
     - cumulative outgoing convective and radiative energies [J];
+    - cumulative absorbed solar energy [J], when solar irradiance is nonzero;
     - N_s inner-wall and N_s outer-wall temperatures [C].
 
     Circuit vectors follow supply -> coil -> return.
@@ -109,20 +136,54 @@ def simulate(L, c=config):
     N_m, N_s, N_r = c.N_m, c.N_s, c.N_r
     n_circuit = N_m+N_s+N_r
 
-    # Pool enthalpies, total mass and four cumulative states follow the circuit.
+    solar_irradiance = getattr(c, 'solar_irradiance_W_m2', 0.0)
+    solar_albedo = getattr(c, 'solar_albedo', 0.06)
+    floor_heat_fraction = getattr(c, 'solar_floor_heat_fraction', 0.0)
+    model = shortwave_model(c)
+    if model != 'spectral':
+        if solar_heating is not shortwave_heating:
+            raise ValueError('Choose constant solar absorptance or a custom solar heating model')
+        fraction_of_entering = c.solar_absorptance/(1-solar_albedo) if solar_albedo < 1 else 0.
+        volume_fraction = {'volumetric': 1., 'hybrid': .5}.get(model, 0.) if n_layers > 1 else 0.
+        receiving_layer = 0 if model == 'bottom' else -1
+
+        def solar_heating(z_faces_m, entering_W, _floor_heat_fraction):
+            absorbed_W = fraction_of_entering*entering_W
+            if volume_fraction:
+                # Trial states at the uncovering event can extend above the free surface.
+                volumes_m3 = pool['area']*np.maximum(np.diff(z_faces_m), 0.)
+                volumes_m3[pool['tube_index']] -= pool['tube_volume']
+                powers = absorbed_W*volume_fraction*(volumes_m3/volumes_m3.sum())
+            else:
+                powers = np.zeros(n_layers)
+            powers[receiving_layer] += absorbed_W*(1.-volume_fraction)
+            return powers, entering_W-absorbed_W
+
+    hourly = None
+    if solar_hourly_W_m2 is not None:
+        if pool['model'] != 'stratified':
+            raise ValueError('Hourly solar forcing requires the stratified pool')
+        hourly = np.asarray(solar_hourly_W_m2, dtype=float)
+        hours = math.ceil(c.duration_h)
+        if hourly.shape != (hours,) or not np.all(np.isfinite(hourly) & (hourly >= 0)):
+            raise ValueError('Provide one finite, nonnegative solar irradiance per hour')
+    solar_active = bool(np.any(hourly)) if hourly is not None else solar_irradiance > 0
+
+    # Pool enthalpies, total mass and the cumulative states follow the circuit.
     pool_enthalpy_indices = slice(n_circuit, n_circuit+n_layers)
     pool_mass_index = n_circuit+n_layers
     evaporated_mass_index = pool_mass_index+1
     vapor_energy_index = pool_mass_index+2
     convection_energy_index = pool_mass_index+3
     radiation_energy_index = pool_mass_index+4
-    cumulative_indices = slice(evaporated_mass_index, radiation_energy_index+1)
+    solar_energy_index = radiation_energy_index+1
+    cumulative_indices = slice(evaporated_mass_index, solar_energy_index+solar_active)
 
     # Select fluid cells located in the coil.
     coil_cells = slice(N_m, N_m+N_s)
 
     # Locate both wall-node temperature arrays in the state vector.
-    wall_start = radiation_energy_index+1
+    wall_start = cumulative_indices.stop
     inner_wall_indices = slice(wall_start, wall_start+N_s)
     outer_wall_indices = slice(wall_start+N_s, wall_start+2*N_s)
 
@@ -142,6 +203,11 @@ def simulate(L, c=config):
 
     # Pool free-surface area [m2].
     area = c.b_m*c.l_m
+    solar_incident_W = area*solar_irradiance
+    solar_entering_W = solar_incident_W*(1-solar_albedo)
+
+    def hour_index(t):
+        return min(int(t/3600), len(hourly)-1)
 
     # Submerged tube displacement, excluded from the water volume [m3].
     tube_volume = math.pi*c.D_o_m**2/4*L
@@ -262,7 +328,8 @@ def simulate(L, c=config):
         )
 
     # 3. Energy and mass balances.
-    def sources(y, assigned_onb_branch=None, assigned_onb_threshold=None):
+    def sources(y, assigned_onb_branch=None, assigned_onb_threshold=None,
+                entering_W=solar_entering_W):
         """Source powers shared by both integrators, without duplicating correlations."""
         # Evaluate heat transfer at the current trial-state temperatures.
         current_heat_transfer = heat_transfer(y, trial=True, assigned_onb_branch=assigned_onb_branch,
@@ -285,7 +352,7 @@ def simulate(L, c=config):
         )
         atmosphere = atmospheric_heat_transfer(current_heat_transfer['T_s'], c, area, p_v_a,
                                                m_dot_ev, air_properties)
-        # d(M*h)/dt = Q_p - Q_conv - Q_rad - m_dot_ev*h_v.
+        # d(M*h)/dt = Q_p + Q_solar - Q_conv - Q_rad - m_dot_ev*h_v.
         # dM/dt = -m_dot_ev: separate h*dM/dt from M*dh/dt.
 
         # M*h balances: tube heating in its band; atmospheric losses at the surface.
@@ -293,6 +360,14 @@ def simulate(L, c=config):
         pool_power[pool['tube_index']] += float(sum(current_heat_transfer['Q_p']))
         pool_power[-1] -= (atmosphere['Q_conv']+atmosphere['Q_rad']
                                + Q_v)
+        cumulative = [m_dot_ev, Q_v, atmosphere['Q_conv'], atmosphere['Q_rad']]
+        if solar_active:
+            solar_layers_W, _ = solar_heating(
+                current_heat_transfer['liquid_water']['z_faces'],
+                entering_W, floor_heat_fraction,
+            )
+            pool_power += solar_layers_W
+            cumulative.append(float(solar_layers_W.sum()))
 
         # The inner wall accumulates received power minus radial conduction.
         inner_wall_power = (
@@ -306,18 +381,28 @@ def simulate(L, c=config):
         return dict(circuit=circuit_power, pool=pool_power,
                     walls=np.concatenate((inner_wall_power, outer_wall_power)),
                     m_dot_ev=m_dot_ev,
-                    cumulative=np.array([m_dot_ev, Q_v,
-                                       atmosphere['Q_conv'], atmosphere['Q_rad']]))
+                    cumulative=np.array(cumulative))
 
-    def step_sources(previous):
+    def step_sources(previous, entering_W=solar_entering_W):
         # Only the discontinuous ONB selector is explicit. Solve temperatures, fluxes,
         # geometry and mixing at the new state within the same implicit step.
         # Avoid an implicit equation with no root across the heat-flux branch jump.
         previous_heat_transfer = heat_transfer(previous, trial=True)
         return lambda y: sources(y, assigned_onb_branch=previous_heat_transfer['onb_active'],
-                                      assigned_onb_threshold=previous_heat_transfer['T_ONB'])
+                                 assigned_onb_threshold=previous_heat_transfer['T_ONB'],
+                                 entering_W=entering_W)
 
     sources.prepare_step = step_sources
+
+    def sources_at_time(t):
+        hour = hour_index(t)
+        entering_W = area*hourly[hour]*(1-solar_albedo)
+
+        def hourly_sources(y):
+            return sources(y, entering_W=entering_W)
+
+        hourly_sources.prepare_step = lambda previous: step_sources(previous, entering_W)
+        return hourly_sources, (hour+1)*3600
 
     def balances(t, y):
         """Original uniform-pool model integrated with LSODA."""
@@ -401,7 +486,8 @@ def simulate(L, c=config):
     h_pool0 = pool_table.h_from_t(c.T_p0_C)
     y0 = np.concatenate((np.full(n_circuit, circuit_table.h_from_t(c.T_c0_C)),
                           np.full(n_layers, h_pool0),
-                          [M_p0, 0.0, 0.0, 0.0, 0.0], np.full(2*N_s, c.T_p0_C)))
+                          [M_p0], np.zeros(wall_start-evaporated_mass_index),
+                          np.full(2*N_s, c.T_p0_C)))
 
     if saturation_limit(0, y0) < 0:
         raise ValueError('Initial pool temperature exceeds the liquid-model saturation margin')
@@ -424,7 +510,8 @@ def simulate(L, c=config):
     observe_step(0, y0)
 
     # Separate absolute tolerances for enthalpies, mass, energy and temperatures.
-    atol = np.concatenate((np.full(n_circuit+n_layers, c.atol_h_Jkg), [1e-4, 1e-7, 1e-1, 1e-1, 1e-1],
+    atol = np.concatenate((np.full(n_circuit+n_layers, c.atol_h_Jkg), [1e-4, 1e-7],
+                            np.full(wall_start-vapor_energy_index, 1e-1),
                             np.full(2*N_s, c.atol_Tw_K)))
 
     # Convert the requested duration from hours to seconds.
@@ -447,7 +534,8 @@ def simulate(L, c=config):
                       walls=slice(wall_start, wall_start+2*N_s), cumulative=cumulative_indices)
         solution = integrate_layers(sources, y0, pool, indices, masses,
                                   np.tile(C_w_node, 2), events, c,
-                                  observe_step=None if strict_validity else observe_step)
+                                  observe_step=None if strict_validity else observe_step,
+                                  sources_at_time=None if hourly is None else sources_at_time)
         times, y = solution.t, solution.y
     T_c = circuit_table.at_h(y[:n_circuit])
     geometries = [pool_water(y[:, j]) for j in range(len(times))]
@@ -469,10 +557,24 @@ def simulate(L, c=config):
         + (y[outer_wall_indices]-y[outer_wall_indices, 0][:, None])
     )
 
-    # Audit: stored energy - heater energy + all outgoing energies = 0.
+    # Audit: stored energy - heater and absorbed solar energy + outgoing energies = 0.
     R_E = (E_c+E_w+E_pool-c.Q_H_kW*1000*times
                + y[vapor_energy_index]+y[convection_energy_index]
                + y[radiation_energy_index])
+    E_solar_J = np.zeros_like(times)
+    solar_layers_W = np.zeros_like(T_layers)
+    solar_floor_W = np.zeros_like(times)
+    incident_W = (np.full_like(times, solar_incident_W) if hourly is None
+                  else area*hourly[[hour_index(t) for t in times]])
+    if solar_active:
+        E_solar_J = y[solar_energy_index]
+        R_E -= E_solar_J
+        layer_powers, floor_powers = zip(*(
+            solar_heating(g['z_faces'], incident*(1-solar_albedo), floor_heat_fraction)
+            for g, incident in zip(geometries, incident_W)
+        ))
+        solar_layers_W = np.array(layer_powers).T
+        solar_floor_W = np.array(floor_powers)
     event = next((name for name, ts in zip(names, solution.t_events) if len(ts)), 'DURATION_COMPLETED')
     if event == 'CORRELATION_VALIDITY_LIMIT':
         limiting_check = min(state_checks(y[:, -1]), key=lambda check: check.margin)
@@ -531,6 +633,13 @@ def simulate(L, c=config):
         E_v_J=y[vapor_energy_index],
         E_conv_J=y[convection_energy_index],
         E_rad_J=y[radiation_energy_index],
+        E_solar_J=E_solar_J,
+        Q_solar_W=solar_layers_W.sum(axis=0),
+        Q_solar_layers_W=solar_layers_W,
+        Q_solar_incident_W=incident_W,
+        Q_solar_reflected_W=incident_W*solar_albedo,
+        Q_solar_floor_W=solar_floor_W,
+        Q_solar_floor_return_W=solar_floor_W*floor_heat_fraction,
         Q_v_W=np.array([e[1] for e in evaporation_rates]),
         m_dot_ev_kg_s=np.array([e[0] for e in evaporation_rates]),
         Q_conv_W=np.array([a['Q_conv'] for a in atmosphere]),

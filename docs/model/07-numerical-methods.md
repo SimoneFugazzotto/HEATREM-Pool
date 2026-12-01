@@ -111,7 +111,7 @@ This locates the time at which the **discretized model** reaches the boundary; i
 \quad \frac{dE_{\rm rad}}{dt}=\dot Q_{\rm rad}.
 ```
 
-For uniform LSODA these four quantities are additional integrated ODE states. For the stratified model they are updated with fluxes from the **accepted implicit step**. They are not derived by integrating only the sparse CSV output samples.
+When solar forcing is enabled, also integrate $dE_{\rm solar}/dt=\dot Q_{\rm solar}$ with the total power absorbed by the water. Uniform LSODA integrates the cumulative quantities as ODE states. For the stratified model they are updated with fluxes from the **accepted implicit step**.
 
 The program records the stopping status in the output field `event`. Its value `DURATION_COMPLETED` means the requested duration was reached; a different value identifies an earlier terminal event. Merely having a final row in a CSV does **not** imply that eight hours were completed.
 
@@ -149,7 +149,7 @@ For constant heater power the **energy and mass conservation residuals** are
 
 ```math
 R_E=\Delta E_c+\Delta E_w+\Delta E_p-\dot Q_Ht
-+E_v+E_{\rm conv}+E_{\rm rad},
++E_v+E_{\rm conv}+E_{\rm rad}-E_{\rm solar},
 ```
 
 ```math
