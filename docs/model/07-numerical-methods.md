@@ -111,7 +111,7 @@ This locates the time at which the **discretized model** reaches the boundary; i
 \quad \frac{dE_{\rm rad}}{dt}=\dot Q_{\rm rad}.
 ```
 
-When solar forcing is enabled, also integrate $dE_{\rm solar}/dt=\dot Q_{\rm solar}$ with the total power absorbed by the water. Uniform LSODA integrates the cumulative quantities as ODE states. For the stratified model they are updated with fluxes from the **accepted implicit step**.
+Integrate $dE_{\rm solar}/dt=\dot Q_{\rm solar}$ when solar forcing is active. When collecting rain, integrate $dM_{\rm rain}/dt=\dot m_{\rm rain}$ and $dE_{\rm rain}/dt=\dot m_{\rm rain}h_{\rm rain}$. Uniform LSODA integrates the cumulative quantities as ODE states. For the stratified model they are updated with fluxes from the **accepted implicit step**.
 
 The program records the stopping status in the output field `event`. Its value `DURATION_COMPLETED` means the requested duration was reached; a different value identifies an earlier terminal event. Merely having a final row in a CSV does **not** imply that eight hours were completed.
 
@@ -149,11 +149,11 @@ For constant heater power the **energy and mass conservation residuals** are
 
 ```math
 R_E=\Delta E_c+\Delta E_w+\Delta E_p-\dot Q_Ht
-+E_v+E_{\rm conv}+E_{\rm rad}-E_{\rm solar},
++E_v+E_{\rm conv}+E_{\rm rad}-E_{\rm solar}-E_{\rm rain},
 ```
 
 ```math
-R_M=M_p+M_{\rm ev}-M_{p,0}.
+R_M=M_p+M_{\rm ev}-M_{p,0}-M_{\rm rain}.
 ```
 
 Small residuals $R_E$ and $R_M$ indicate consistency between the integrated solution and the conservation balances.

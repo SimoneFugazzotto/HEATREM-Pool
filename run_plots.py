@@ -69,10 +69,70 @@ def _profiles(ax,r):
     ax.set_ylim(bottom=0)
 
 
-def draw(runs,folder,parameters):
+def draw_ambient(run, folder, area_m2, *, weather_rows=None):
+    """Draw the ambient inputs and cumulative rain in a single run's time frame."""
+    time_h = np.asarray(run['time_s'])/3600.
+    weather = run['weather']
+    if weather_rows:
+        visible = max(1, min(len(weather_rows), int(np.ceil(time_h[-1]))))
+        rows = weather_rows[:visible]
+        forcing_h = np.append(np.arange(visible), time_h[-1])
+
+        def held(key):
+            return np.array([row[key] for row in rows] + [rows[-1][key]])
+
+        weather = {key: held(key) for key in weather}
+        solar = held('solar_irradiance_W_m2')
+    else:
+        forcing_h = time_h
+        solar = np.asarray(run['Q_solar_incident_W'])/area_m2
+
+    incoming_longwave = 5.670374419e-8*(weather['T_r_C']+273.15)**4
+    rain = np.asarray(run.get('rain_mm_h', np.zeros_like(time_h)))
+    rain_time = time_h
+    rain_label = 'Applied rainfall'
+    if weather_rows and all('rain_mm_h' in row for row in rows):
+        rain = held('rain_mm_h')
+        rain_time = forcing_h
+        rain_label = 'Weather rainfall'
+    collected = run.get('M_rain_kg', np.zeros_like(time_h))
+    groups = (
+        ('air_conditions', 'Air conditions', 2, (
+            ('Air temperature', '°C', forcing_h, weather['T_a_C'], HEAT, True, None),
+            ('Relative humidity', '%', forcing_h, 100*weather['relative_humidity'], TEAL, True, None),
+            ('Wind over the pool', 'm/s', forcing_h, weather['u_m_s'], BLUE, True, 0),
+            ('Atmospheric pressure', 'hPa', forcing_h, weather['p_a_Pa']/100, METAL, True, None),
+        )),
+        ('radiation_conditions', 'Incident radiation', 1, (
+            ('Global horizontal shortwave', 'W/m²', forcing_h, solar, METAL, True, 0),
+            ('Equivalent incoming longwave', 'W/m²', forcing_h, incoming_longwave, HEAT, True, None),
+        )),
+        ('precipitation', 'Precipitation', 1, (
+            (rain_label, 'mm/h', rain_time, rain, BLUE, True, 0),
+            ('Rain collected by the pool', 'kg', time_h, collected, TEAL, False, 0),
+        )),
+    )
+    ambient_folder = Path(folder)/'ambient conditions'
+    ambient_folder.mkdir(parents=True, exist_ok=True)
+    for filename, title, columns, panels in groups:
+        fig, axes = plt.subplots(len(panels)//columns, columns, sharex=True,
+                                 figsize=(9, 5.4), layout='constrained')
+        for ax, (label, unit, times, values, color, hourly, lower) in zip(axes.flat, panels):
+            ax.plot(times, values, color=color, drawstyle='steps-post' if hourly else 'default')
+            ax.set(title=label, ylabel=unit, ylim=(lower, None))
+            ax.ticklabel_format(axis='y', useOffset=False)
+        fig.suptitle(title, fontweight='bold')
+        fig.supxlabel('Time [h]')
+        _save(fig, ambient_folder, filename)
+
+
+def draw(runs,folder,parameters, *, weather_rows=None):
     """Draw provided results; parameters are those used for the current run."""
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     if not runs:return
+    longest = max(runs, key=lambda run: run['time_s'][-1])
+    if 'weather' in longest:
+        draw_ambient(longest, folder, parameters.b_m*parameters.l_m, weather_rows=weather_rows)
     colors=length_colors(r['L'] for r in runs)
     histories = [
         ('T_p_C',1,'Pool water temperature [°C]','pool_temperature','Pool mean temperature'),

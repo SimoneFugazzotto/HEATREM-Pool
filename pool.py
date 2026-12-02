@@ -71,6 +71,7 @@ def geometry(enthalpies, mass, p, trial=False):
     return dict(T=T, rho=rho, masses=masses, z_faces=z_faces,
                 centers=(z_faces[:-1]+z_faces[1:])/2, H=z_faces[-1],
                 p_ext=p['c'].p_a_Pa+9.80665*head_mass_per_area,
+                p_a_Pa=p['c'].p_a_Pa,
                 T_mean=float(p['table'].at_h(np.dot(masses, h)/mass,
                                                solver_trial=trial)))
 
@@ -113,13 +114,15 @@ def inverted_groups(enthalpies, masses, groups):
     return new
 
 
-def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capacities):
+def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capacities,
+                  *, previous_pool=None):
     """Implicit balances with explicit ONB selection and mixing in the same step."""
     ih, im, iw = indices['layers'], indices['mass'], indices['walls']
     if hasattr(sources, 'prepare_step'):
         sources = sources.prepare_step(previous)
     nc = len(circuit_masses)
-    previous_geometry = geometry(previous[ih], previous[im], p)
+    # At a pressure change the old energy uses the masses at the preceding pressure.
+    previous_geometry = geometry(previous[ih], previous[im], previous_pool or p)
     old_energy = previous_geometry['masses']*previous[ih]
     groups = np.arange(p['n'])
     candidate = previous.copy()
@@ -153,7 +156,7 @@ def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capaci
             return np.concatenate((
                 (circuit_masses*(y[:nc]-previous[:nc])-dt*q['circuit'])/(circuit_masses*cp_ref),
                 group_error/(group_masses*cp_ref),
-                [(y[im]-previous[im]+dt*q['m_dot_ev'])/mass_ref],
+                [(y[im]-previous[im]+dt*(q['m_dot_ev']-q.get('m_dot_rain', 0.)))/mass_ref],
                 (wall_capacities*(y[iw]-previous[iw])-dt*q['walls'])/wall_capacities,
             ))
 
@@ -239,18 +242,36 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
     times, states = [t], [y.copy()]
     diagnostics = [dict(mixing=np.zeros(p['n']-1), conduction=np.zeros(p['n']-1),
                          F=np.zeros(p['n']-1), groups=np.arange(p['n']))]
+    saved_pools = [p]
+    previous_pool, previous_boundary = p, None
+    info = diagnostics[0]
     event_times = [[] for _ in events]
     nfev = steps = retries = 0
     stop = False
     for outlet in outputs[1:]:
         while t < outlet-1e-8:
-            step_sources, boundary = (sources, outlet) if sources_at_time is None else sources_at_time(t)
+            step_sources, boundary, step_pool = (
+                (sources, outlet, p) if sources_at_time is None else sources_at_time(t)
+            )
+            if previous_boundary is not None and boundary != previous_boundary:
+                # The new forcing can violate a limit immediately, before any step
+                # under that forcing can be taken.
+                for event_index, event in enumerate(events):
+                    if event(t, y) < 0:
+                        event_times[event_index].append(t)
+                        stop = True
+                        break
+                if stop:
+                    break
+                if observe_step is not None:
+                    observe_step(t, y)
             dt = min(c.dt_max_s, c.dt_strat_max_s, outlet-t, boundary-t)
             before = np.array([e(t, y) for e in events])
             while True:
                 try:
-                    next_state, info = implicit_step(y, dt, step_sources, p, indices,
-                                                  circuit_masses, wall_capacities)
+                    next_state, info = implicit_step(y, dt, step_sources, step_pool, indices,
+                                                     circuit_masses, wall_capacities,
+                                                     previous_pool=previous_pool)
                     break
                 except (RuntimeError, ValueError, FloatingPointError) as error:
                     dt /= 2
@@ -267,8 +288,9 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
                 low, high = 0., dt
                 for _ in range(36):
                     midpoint = (low+high)/2
-                    trial_state, details = implicit_step(y, midpoint, step_sources, p, indices,
-                                                      circuit_masses, wall_capacities)
+                    trial_state, details = implicit_step(y, midpoint, step_sources, step_pool, indices,
+                                                         circuit_masses, wall_capacities,
+                                                         previous_pool=previous_pool)
                     margins = np.array([e(t+midpoint, trial_state) for e in events])
                     if np.any(margins[crossed] < 0):
                         high = midpoint
@@ -286,17 +308,23 @@ def integrate_layers(sources, initial, p, indices, circuit_masses, wall_capaciti
                 stop = True
             t += dt
             y = next_state
+            previous_pool = step_pool
+            if sources_at_time is not None:
+                previous_boundary = boundary
             if observe_step is not None:
                 observe_step(t, y)
             nfev += info['nfev']
             steps += 1
             if stop:
                 break
-        times.append(t)
-        states.append(y.copy())
-        diagnostics.append(info)
+        if t > times[-1]:
+            times.append(t)
+            states.append(y.copy())
+            diagnostics.append(info)
+            saved_pools.append(previous_pool)
         if stop:
             break
     return SimpleNamespace(t=np.array(times), y=np.array(states).T,
-                           t_events=event_times, diagnostics=diagnostics,
+                           t_events=event_times, diagnostics=diagnostics, pools=saved_pools,
+                           last_step_boundary=previous_boundary,
                            nfev=nfev, steps=steps, retries=retries)

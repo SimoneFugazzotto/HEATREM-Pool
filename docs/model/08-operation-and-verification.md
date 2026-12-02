@@ -44,6 +44,12 @@ python main.py
 
 This creates separate outputs for each requested coil length. A configuration JSON accompanies the saved numerical results. For stratified output the directory includes pool layer count, integration step, wind and mixed-convection option.
 
+For a stratified weather run, set `weather_mode = 'hourly'` and select the normalized CSV with `weather_csv`. Select the first row with `weather_start` as an ISO civil timestamp with UTC offset, or set it to `None` to start at the first row of the file. The supplied configuration points to the Giardini Reali TMY and the 22 August pilot. For the 20 January pilot use `2026-01-20T09:00:00+01:00`. The reader needs one consecutive row per hour, including any final partial hour. It uses `T_sky_C` as the effective radiative temperature of an unobstructed sky. The scalar mode is `weather_mode = 'constant'`.
+
+The hourly solver applies each row until the next boundary and uses its atmospheric pressure for the gas film, evaporation, pool-water properties, coil-side hydrostatic pressure, ONB and saturation limits. At an hour change the accepted layer masses and enthalpies from the old step enter the next energy balance. Distinct pressures have separate IAPWS tables. At exact hour boundaries the saved state comes from the step just completed and the exported instantaneous weather and fluxes use the new interval. When the new interval itself triggers a stopping event, the final sample retains the last valid fluxes. The input JSON records all selected weather rows. Physical and empirical validity policies apply to each hour, including the existing lower bound of 0.01 °C on air temperature and the Shah air-temperature range.
+
+Set `rain_enabled = True` to collect liquid precipitation on the full horizontal pool area. Constant weather uses `rain_mm_h` in config.py. Hourly weather uses the `rain_mm_h` column of the normalized CSV. One millimetre deposits one kilogram per square metre. Incoming liquid enthalpy is added at the top layer using `rain_temperature_C`, which defaults to the current air temperature when set to `None`. Rain-disabled runs apply zero rain, and rain-enabled runs use a separate `rain/` results folder. The existing rim event stops the run at overflow.
+
 For a solar run, set **solar_irradiance_W_m2** in config.py to the horizontal irradiance reaching the water surface. Set **solar_model** to `volumetric`, `surface`, `hybrid`, `bottom` or `spectral`. Volumetric, hybrid and bottom runs have distinct output folders. The input JSON records the selected parameters. [Section 6.6](06-atmosphere.md#66-absorbed-shortwave-radiation) describes the heat deposition in each case.
 
 ## 8.3 Output fields — definitions and units
@@ -61,6 +67,8 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | **M_p_kg** | kg | Water mass currently in the pool |
 | **M_ev_kg** | kg | Total water mass evaporated since the initial instant |
 | **m_dot_ev_kg_s** | kg/s | Instantaneous evaporation mass rate |
+| M_rain_kg, E_rain_J | kg, J | Cumulative rain mass and incoming liquid enthalpy |
+| rain_mm_h, m_dot_rain_kg_s, Q_rain_W | mm/h, kg/s, W | Applied precipitation intensity and incoming mass and enthalpy rates |
 | **H_m** | m | Elevation of the liquid free surface above the pool floor |
 | **Q_p_W** | W | Total tube **outer-wall-to-pool** heat-transfer rate |
 | **Q_solar_W**, **E_solar_J** | W, J | Total solar heat into water and its integral since the initial instant |
@@ -70,7 +78,7 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | **Q_i_W** | W | Total circuit-fluid-to-inner-wall heat-transfer rate |
 | **Q_w_storage_W** | W | Net thermal accumulation rate in the tube wall, $Q_i-Q_p$ |
 | **R_E_J** | J | Total energy-conservation residual from (7.6) |
-| **R_M_kg** | kg | Pool plus evaporated mass minus initial pool mass |
+| **R_M_kg** | kg | Pool plus evaporated mass minus initial pool mass and collected rain |
 | **event** | string | `DURATION_COMPLETED` or name of the limiting event that stopped the calculation |
 
 ### Other model, layer and thermal results
@@ -121,7 +129,9 @@ The fields listed here are the results returned by `solver.simulate` and used by
 | `Ra_n` / `Re_f` | – | Natural-convection Rayleigh / forced-convection Reynolds at the gas film |
 | `mixed_convection_model` | text | `combined` or `maximum` combination policy |
 | `evaporation_model` | text | `shah` (default), `sr-q`, `rohwer`, `sr`, `ryan-harleman` or `adams`. See [Section 6](06-atmosphere.md#62-free-surface-evaporation-correlations). |
-| `u_m_s` | m/s | Configured imposed air velocity over the surface |
+| `u_m_s` | m/s | Scalar air velocity from the configuration. The time series is in `weather`. |
+| `weather` | °C, fraction, m/s, Pa | Applied air and radiative temperatures, relative humidity, wind and atmospheric pressure at saved times. Exported as individual transient CSV columns. |
+| `p_ext_Pa` | Pa | Atmospheric pressure plus the hydrostatic head above the tube band |
 | `n_evaluations` | count | Recorded number of residual or RHS evaluations reported by the integrator |
 | `warnings` | text list | Validity and diagnostic warnings collected by the program |
 
@@ -131,6 +141,8 @@ The program writes the selected fields to semicolon-separated CSVs and accompany
 ### Figures written by `main.py`
 
 `main.plots(runs)` uses `run_plots.py` to draw the results of the current run into the run-specific `results/.../images/` folder. CSV exports and solver behavior do not depend on the plotting code. For each coil length the figures show pool temperatures and vertical profiles, coil inlet and outlet temperatures, evaporation rate (solid, left axis) with cumulative evaporated mass (dashed, right axis), outer-wall profiles with dots on the cells in the ONB branch, the normalized ONB-active length, surface losses compared with the coil heat rate, and the conservation diagnostics. A uniform pool is drawn as a single temperature curve; no reference or refinement simulations are started automatically.
+
+The `images/ambient conditions/` folder shows the air temperature, relative humidity, pool-level wind, atmospheric pressure, incident shortwave and equivalent incoming longwave. The precipitation figure shows rainfall intensity and cumulative rain collected by the pool. When the input weather includes precipitation, the rainfall series is shown independently of the collection flag.
 
 In the surface-loss figure, evaporative cooling is the outgoing vapor enthalpy minus the liquid enthalpy carried away with the evaporated mass, $\dot m_{\rm ev}(h_v-h_s)$, with $h_s$ the specific enthalpy of the uppermost pool volume. Pool heating therefore includes the term $\dot m_{\rm ev}h_s$ and is not simply the time derivative of the remaining pool enthalpy. Circuit and wall heating is the heater power minus the coil-to-pool power. Hatching shows only positive contributions; the curves keep their signed values.
 
@@ -178,3 +190,42 @@ Version the Markdown manual in the GitHub repository with the code. Update docum
 **Comparison against CFD.** A future CFD benchmark should use consistent physical geometry and boundary/initial conditions, with mesh and time-step checks, to assess tube-wall temperature and flux distributions, plume-driven mixing and local pool stratification. Integral $Q_p(t)$ can also be compared, but **evaporation cannot be taken as a CFD prediction unless the chosen CFD model actually resolves the relevant free-surface heat and mass transport**. No CFD or experimental validation of the current HEATREM reduced-order pool model has yet been established; see [OQ-07](../OPEN_QUESTIONS.md).
 
 **Correlation validity in sensitivity studies.** Record the selected `correlation_validity` mode with each run. If a run stops at an empirical limit, report the event time and controlling correlation. If it continues in `warn` mode, report any ranges exceeded. See [Empirical validity and model limits](#empirical-validity-and-model-limits).
+
+## 8.8 Ambient forcing and Giardini Reali pilot runs
+
+### Weather input and hourly alignment
+
+The [Torino-EPW dataset](https://zenodo.org/records/14905721) provides the Torino Giardini Reali typical meteorological year (TMY), constructed from ARPA Piemonte records for 2014–2023. The normalized CSV contains 8,760 consecutive hourly intervals. The EPW labels the end of each interval in fixed UTC+1. The normalized CSV records both standard time and civil time in Europe/Rome. The calendar year 2026 supplies civil timestamps and daylight-saving transitions for the synthetic TMY.
+
+The importer converts pressure from hPa to Pa for this release and relative humidity from percent to fraction. Wind is scaled to 0.30 m above the water following [Shah (2023), Eq. (8)](https://doi.org/10.1080/23744731.2022.2133854), using $u_{0.30}=u_{\rm ref}(0.30/z_{\rm ref})^{1/7}$. The 10 m reference height is a pilot assumption pending confirmation for the station. The released EPW uses the missing code 99 for the precipitation accumulation period. The importer assigns the liquid precipitation depth to its one-hour record.
+
+### Boundary conditions and balances
+
+The scalar mode takes its ambient inputs from configuration. The stratified hourly mode takes air temperature, relative humidity, pool-level wind, pressure, incident shortwave and effective sky temperature from the normalized CSV. The pressure of each interval enters evaporation, sensible convection, the liquid-property table, the external coil pressure and the boiling limits. Each time step ends at or before the next forcing change, and the last accepted layer masses and enthalpies enter the next balance. See [Section 8.2](#82-input-and-execution).
+
+Global horizontal irradiance $G_{\rm HI}$ is applied over the full exposed pool area $A_p$. The pilot uses an effective absorptance $\alpha_{\rm eff}=0.60$ of incident shortwave and assumes an unobstructed pool. The radiative power entering the water is
+
+~~~math
+\dot Q_{\rm rad,in}=\dot Q_{\rm solar}-\dot Q_{\rm rad},\qquad
+\dot Q_{\rm solar}=\alpha_{\rm eff}A_p G_{\rm HI},\qquad
+\dot Q_{\rm rad}=\epsilon A_p(\sigma_{\rm SB}T_{s,K}^4-L_\downarrow).
+~~~
+
+Here $L_\downarrow$ is the incident longwave flux estimated for the TMY with PREDYCE. The importer represents it by an equivalent sky temperature. The scalar radiative reference of 20 °C corresponds to 418.8 W/m² incident longwave. The hourly mode uses the TMY longwave in the same term. The signs in this sum follow the pool balance in [Section 5.1](05-pool.md#51-single-temperature-reference-model). [TMY methodology](https://doi.org/10.1016/j.dib.2025.111708)
+
+Rain collection is optional. When enabled, the model uses 1 kg/m² per mm over $A_p$ and adds the liquid enthalpy at the top layer. The rain temperature defaults to the air temperature and can be prescribed separately. The cumulative rain mass $M_{\rm rain}$ and its associated energy $E_{\rm rain}$ are recorded separately from evaporation.
+
+### Completed numerical pilots
+
+The piloted configuration uses the stratified pool, an 8 m² surface, a 10 m coil and a 50 kW heater. All four runs reached the requested duration.
+
+| TMY window in Torino civil time | Final surface temperature [°C] | Final level [cm] | Evaporated [kg] | Rain collected [kg] |
+|---|---:|---:|---:|---:|
+| 20 January, 09:00–17:00 (EPW end hours 10–17) | 76.62 | 26.85 | 300.23 | 0 |
+| 22 August, 09:00–17:00 (EPW end hours 9–16) | 73.34 | 26.08 | 356.96 | 0 |
+| 7 April, 22:00–00:00, rain collection disabled | 48.81 | 29.95 | 23.36 | 0 |
+| 7 April, 22:00–00:00, rain collection enabled | 48.51 | 30.21 | 23.19 | 20.80 |
+
+January uses the warn policy because air temperature falls below the Shah empirical limit of 6.3 °C. Both April cases use the same hourly weather, with 2.6 mm of rain in the second hour. Rain collection raised the final level by 2.62 mm. The balances were checked for all four runs. A flat hourly profile reproduced the scalar calculation in the regression test. The input JSON records the selected hours, and `images/ambient conditions/` contains air, radiation and precipitation plots.
+
+The pilots verify the numerical implementation. The seasonal sensitivity campaign, the independent pool-only comparison and support for air temperatures below 0.01 °C remain open. See [OQ-09](../OPEN_QUESTIONS.md).

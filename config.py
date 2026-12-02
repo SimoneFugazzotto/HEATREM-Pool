@@ -41,6 +41,14 @@ pool_model = 'stratified'  # 'stratified' or 'uniform' (0D reference)
 N_b = 4   # four volumes in the 5 cm clearance below the tubes
 N_u = 1   # plus one full-diameter tube-band layer: six volumes in total
 dt_strat_max_s = 30.0   # implicit balances, explicit ONB selector; check half the step
+
+# 'constant' uses the scalar inputs below. 'hourly' reads a normalized weather CSV.
+weather_mode = 'constant'
+weather_csv = '../Meteo/tmy_hourly.csv'  # paths are relative to the HEATREM folder
+weather_start = '2026-08-22T09:00:00+02:00'  # civil_start in the CSV, or None for its first row
+rain_enabled = False  # collect rainfall on the open pool
+rain_mm_h = 0.0      # intensity in constant weather mode
+rain_temperature_C = None  # defaults to air temperature at the time of collection
 T_a_C = 20.0
 relative_humidity = 0.50
 u_m_s = 0.0

@@ -89,6 +89,8 @@ class SolarTests(unittest.TestCase):
             plots([result], output)
             self.assertGreater((output/'solar_absorbed.png').stat().st_size, 0)
             self.assertGreater((output/'surface_losses_L10m.png').stat().st_size, 0)
+            for name in ('air_conditions', 'radiation_conditions', 'precipitation'):
+                self.assertGreater((output/'ambient conditions'/f'{name}.png').stat().st_size, 0)
 
     def test_hourly_solar_integrates_across_an_unaligned_boundary(self):
         c = parameters(pool_model='stratified', duration_h=1.02, output_interval_s=117.,

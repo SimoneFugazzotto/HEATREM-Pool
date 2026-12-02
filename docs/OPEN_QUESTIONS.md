@@ -8,7 +8,7 @@ Work still to do on the model. Close an item only when the action and its verifi
 | OQ-04 | Onset of boiling: effect of $C_{sf}$ (0.008–0.0133 [R20]), of the abrupt switch and of the two-node wall not quantified. | Sensitivity study. | Medium |
 | OQ-05 | No liquid film at the surface: $T_s$ is the top-volume bulk temperature. | Add an explicit film model as a selectable option, with an evaporation law defined on the interface temperature (Shah uses bulk [R28]). | Medium |
 | OQ-07 | No CFD comparison of coil and pool. | CFD benchmark with the same geometry and boundary conditions. | High |
-| OQ-09 | No sensitivity study to the environment with the current geometry. | (A) pool only with imposed $Q_p(t)$; (B) coupled. Vary $u$ (at 0.3 m [R28]), $T_a$, $\varphi$, $T_r$, evaporation ±20 %. | High |
+| OQ-09 | Hourly ambient forcing and the coupled Giardini Reali pilots are in place. The sensitivity campaign is pending. | Confirm the station anemometer height and extend the air-property domain for subzero weather. Run controlled and seasonal cases with the current geometry, including the planned pool-only comparison with imposed $\dot Q_p(t)$. [Pilot runs](model/08-operation-and-verification.md#88-ambient-forcing-and-giardini-reali-pilot-runs) | High |
 | OQ-11 | Evaporation benchmark not in the repository. | Add `benchmark/` with data, sources and one script for all results. | High |
 | OQ-12 | The effective solar absorptance of the actual pool is still uncertain. | Characterize the floor and shading, estimate absorptance from a water energy balance, and rerun the reference cases. | High |
 | OQ-13 | 15 and 7.5 s time-step runs only as reduced data. | Rerun and export them. | Low |

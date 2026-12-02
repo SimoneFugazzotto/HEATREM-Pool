@@ -7,16 +7,18 @@ An open pool loses water through evaporation and exchanges heat with the immerse
 **Equation (5.1)**
 
 ```math
-\frac{dM_p}{dt}=-\dot m_{\rm ev},\qquad
-\frac{d(M_ph_p)}{dt}=\dot Q_p+\dot Q_{\rm solar}-\dot Q_{\rm conv}-\dot Q_{\rm rad}-\dot m_{\rm ev}h_v.
+\frac{dM_p}{dt}=\dot m_{\rm rain}-\dot m_{\rm ev},\qquad
+\frac{d(M_ph_p)}{dt}=\dot Q_p+\dot Q_{\rm solar}-\dot Q_{\rm conv}-\dot Q_{\rm rad}
++\dot m_{\rm rain}h_{\rm rain}-\dot m_{\rm ev}h_v.
 ```
 
-Here $\dot Q_p=\sum_j \dot Q_{o,j}$, and $h_v$ is the specific enthalpy of saturated vapor at surface temperature. Expanding the second derivative yields the implemented evolution equation:
+Here $\dot Q_p=\sum_j \dot Q_{o,j}$, and $h_v$ is the specific enthalpy of saturated vapor at surface temperature. The collected rainfall brings liquid enthalpy $h_{\rm rain}$ at its prescribed temperature. Expanding the second derivative gives the implemented evolution equation.
 
 **Equation (5.2)**
 
 ```math
-M_p\frac{dh_p}{dt}=\dot Q_p+\dot Q_{\rm solar}-\dot Q_{\rm conv}-\dot Q_{\rm rad}-\dot m_{\rm ev}(h_v-h_p).
+M_p\frac{dh_p}{dt}=\dot Q_p+\dot Q_{\rm solar}-\dot Q_{\rm conv}-\dot Q_{\rm rad}
++\dot m_{\rm rain}(h_{\rm rain}-h_p)-\dot m_{\rm ev}(h_v-h_p).
 ```
 
 ## 5.2 Stratified vertical control volumes
@@ -36,7 +38,7 @@ The energy of each volume changes because of these external sources and transpor
 =S_i^{n+1}+\Phi_{i-1/2}^{n+1}-\Phi_{i+1/2}^{n+1}.
 ```
 
-Add $\dot Q_p$ to the tube layer, subtract $\dot m_{\rm ev}h_v+\dot Q_{\rm conv}+\dot Q_{\rm rad}$ from the surface layer, and add the absorbed shortwave power to each layer according to [Section 6.6](06-atmosphere.md#66-absorbed-shortwave-radiation). If the tube-containing layer is also the surface layer, the source terms are added.
+Add $\dot Q_p$ to the tube layer, add the incoming rain enthalpy rate $\dot m_{\rm rain}h_{\rm rain}$ to the surface layer, and subtract $\dot m_{\rm ev}h_v+\dot Q_{\rm conv}+\dot Q_{\rm rad}$ from that layer. Add absorbed shortwave power to each layer according to [Section 6.6](06-atmosphere.md#66-absorbed-shortwave-radiation). If the tube-containing layer is also the surface layer, the source terms are added.
 
 As water heats and its density decreases, its mass in a **geometrically fixed** lower volume changes; the surface and upper-volume boundaries may also move. The water displaced across each numerical face must satisfy mass conservation. If $F_{i+1/2}$ [kg/s] is positive **upward** through the interface between volumes $i$ and $i+1$, the required *face-relative* mass rate is
 

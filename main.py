@@ -8,9 +8,10 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import config
 from correlations import evaporation_model
-from solver import CorrelationValidityError, shortwave_model, simulate
+from solver import AMBIENT_FIELDS, shortwave_model, simulate
 from heatrem_style import PLOT_STYLE
 from run_plots import draw as draw_run_plots
+from weather import civil_time, read_hourly_weather
 
 # Keep results separate for different evaporation, convection and wind inputs.
 CASE = f'{config.mixed_convection_model}_wind{config.u_m_s:g}ms'.replace('.', 'p')
@@ -57,6 +58,11 @@ def export(r, folder=RESULTS/'csv'):
         'Q_w_storage_kW': r['Q_w_storage_W']/1000,
         'E_w_MJ': r['E_w_J']/1e6, 'E_v_MJ': r['E_v_J']/1e6,
         'm_dot_ev_kg_h': r['m_dot_ev_kg_s']*3600,
+        'rain_mm_h': r['rain_mm_h'],
+        'm_dot_rain_kg_h': r['m_dot_rain_kg_s']*3600,
+        'M_rain_kg': r['M_rain_kg'],
+        'Q_rain_kW': r['Q_rain_W']/1000,
+        'E_rain_MJ': r['E_rain_J']/1e6,
         'evaporation_model': [r.get('evaporation_model', 'shah')]*len(r['time_s']),
         'Q_v_kW': r['Q_v_W']/1000,
         'Q_conv_kW': r['Q_conv_W']/1000,
@@ -76,7 +82,8 @@ def export(r, folder=RESULTS/'csv'):
         'phi': r['phi'], 'F_A': r['F_A'],
         'Ra_n': r['Ra_n'], 'Re_f': r['Re_f'],
         'mixed_convection_model': [r['mixed_convection_model']]*len(r['time_s']),
-        'u_m_s': [r['u_m_s']]*len(r['time_s']),
+        **r['weather'],
+        'p_ext_Pa': r['p_ext_Pa'],
         'T_w_i_max_C': r['T_w_i_C'].max(axis=0),
         'T_w_o_max_C': r['T_w_o_C'].max(axis=0),
         'onb_length_m': r['onb_length_m'], 'T_ONB_C': r['T_ONB_C'],
@@ -119,36 +126,64 @@ def export(r, folder=RESULTS/'csv'):
         })
 
 
-def plots(runs, folder=RESULTS/'images'):
+def plots(runs, folder=RESULTS/'images', *, weather_rows=None):
     """Draw ordinary run results with the shared HEATREM palette."""
     with plt.rc_context(PLOT_STYLE):
-        _plots(runs, folder)
+        _plots(runs, folder, weather_rows=weather_rows)
 
 
-def _plots(runs, folder):
+def _plots(runs, folder, *, weather_rows=None):
     """Draw supplied ordinary results; never calculate additional cases."""
-    draw_run_plots(runs, folder, config)
+    draw_run_plots(runs, folder, config, weather_rows=weather_rows)
 
 
 def main():
     """Read configured cases, run simulations and save CSVs and figures."""
     runs = []
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    mode = getattr(config, 'weather_mode', 'constant')
+    if mode not in ('constant', 'hourly'):
+        raise ValueError('weather_mode: choose constant or hourly')
+    folder = RESULTS
+    options = {}
+    weather = None
+    rain_enabled = getattr(config, 'rain_enabled', False)
     parameters = {k: v for k, v in vars(config).items() if not k.startswith('_')}
-    (RESULTS/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
-    print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
+    if mode == 'hourly':
+        if getattr(config, 'pool_model', 'uniform') != 'stratified':
+            raise ValueError('Hourly weather requires the stratified pool')
+        weather_path = (Path(__file__).resolve().parent/Path(config.weather_csv)).resolve()
+        weather = read_hourly_weather(weather_path, config.weather_start, config.duration_h,
+                                      include_rain=rain_enabled)
+        options = dict(ambient_hourly={name: [row[name] for row in weather]
+                                       for name in AMBIENT_FIELDS},
+                       solar_hourly_W_m2=[row['solar_irradiance_W_m2'] for row in weather])
+        if rain_enabled:
+            options['rain_hourly_mm_h'] = [row['rain_mm_h'] for row in weather]
+        first = civil_time(weather[0]['civil_start'])
+        folder = RESULTS/'hourly'/f'{weather_path.stem}_{first:%Y%m%dT%H%M%z}'
+        parameters['weather_csv'] = str(weather_path)
+        parameters['weather_rows'] = weather
+        print(f'Convection: {config.mixed_convection_model}; hourly weather from {first.isoformat()}')
+    else:
+        print(f'Convection: {config.mixed_convection_model}; wind: {config.u_m_s:g} m/s')
+    if rain_enabled:
+        folder /= 'rain'
+        print('Rain collection enabled')
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder/'input.json').write_text(json.dumps(parameters, indent=2), encoding='utf-8')
     print(f'Evaporation: {evaporation_model(config)}')
-    if config.solar_irradiance_W_m2 > 0:
-        print(f'Incident solar irradiance: {config.solar_irradiance_W_m2:g} W/m2')
+    if mode == 'hourly' or config.solar_irradiance_W_m2 > 0:
+        if mode == 'constant':
+            print(f'Incident solar irradiance: {config.solar_irradiance_W_m2:g} W/m2')
         print(f'Solar model: {shortwave_model(config)}')
     print(f'Pool: {getattr(config,"pool_model","uniform")}')
     print(f'Correlation validity: {config.correlation_validity}')
     # Run an independent simulation for each configured coil length.
     for L in config.coil_lengths_m:
         print(f'L = {L:g} m: simulating {config.duration_h:g} hours...', flush=True)
-        r = simulate(L)
+        r = simulate(L, **options)
         # Export each case immediately and retain it for comparison plots.
-        export(r)
+        export(r, folder/'csv')
         runs.append(r)
         print(f'  {r["event"]} at {r["time_s"][-1]/3600:.3f} h; '
               f'pool {r["T_p_C"][-1]:.3f} °C; '
@@ -160,13 +195,13 @@ def main():
         for warning in r['warnings']:
             print('  Warning:', warning)
     # Overlay results from different lengths after all runs finish.
-    plots(runs)
-    print('Results:', RESULTS)
+    plots(runs, folder/'images', weather_rows=weather)
+    print('Results:', folder)
     return runs
 
 
 if __name__ == '__main__':
     try:
         main()
-    except CorrelationValidityError as error:
+    except (OSError, ValueError) as error:
         raise SystemExit(str(error)) from None

@@ -16,6 +16,8 @@ Living technical manual for the HEATREM Python model. Executable identifiers fol
 8. [Configuration, outputs and verification](model/08-operation-and-verification.md)
 9. [Bibliography](model/09-references.md)
 
+The [Giardini Reali weather inputs and pilot runs](model/08-operation-and-verification.md#88-ambient-forcing-and-giardini-reali-pilot-runs) cover the normalized TMY, hourly pressure, radiation, rain collection and the saved verification cases.
+
 ## Also in this folder
 
 - **[Open questions](OPEN_QUESTIONS.md)** — unresolved scientific and technical items, with the required actions.
