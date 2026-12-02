@@ -11,6 +11,7 @@ from correlations import (Table, liquid_water, saturation_temperature, vapor,
                           gnielinski_2013_nusselt, external_heat_transfer, evaporation, evaporation_model,
                           zuber_saturated_chf_W_m2, air_property_table, atmospheric_heat_transfer,
                           onb_threshold, natural_convection_flux, correlation_checks, shah_input_checks,
+                          condensation_check, film_check, ambient_saturation_pressure, AIR_T_MIN_C,
                           GNIELINSKI_TRANSITION_RE, SHAH_BASED_EVAPORATION)
 from pool import prepare_pool, geometry, integrate_layers, shortwave_heating
 
@@ -93,7 +94,7 @@ def validate_input(c, L):
             raise ValueError('Constant solar absorptance requires zero floor heat return')
     if not math.isfinite(c.T_r_C) or c.T_r_C <= -273.15:
         raise ValueError('Invalid radiative temperature')
-    if not 0.01 <= c.T_a_C <= 200 or not math.isfinite(c.u_m_s):
+    if not AIR_T_MIN_C <= c.T_a_C <= 200 or not math.isfinite(c.u_m_s):
         raise ValueError('Air outside property domain or nonfinite wind speed')
     if getattr(c, 'pool_model', 'uniform') not in ('uniform', 'stratified'):
         raise ValueError('Pool: choose uniform or stratified')
@@ -299,9 +300,9 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         raise ValueError('Nonpositive initial water volume')
 
     # Ambient vapor partial pressure from relative humidity [Pa], per forcing interval.
-    p_v_a = [a.relative_humidity*vapor(a.T_a_C)[1] for a in ambient]
+    p_v_a = [a.relative_humidity*ambient_saturation_pressure(a.T_a_C) for a in ambient]
 
-    # Condensation is checked against the actual pool state when an interval starts.
+    # Vapor pressures must lie below total pressure; condensation is a validity check.
     evaporation(c.T_p0_C, ambient[0], area, p_v_a[0])
 
     @lru_cache(maxsize=None)
@@ -530,13 +531,6 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
                    float(np.min(y[pool_enthalpy_indices])-pools[current['k']]['table'].h[0]))
 
 
-    # Stop before a surface-condensation model would be required.
-    def condensation_limit(t, y):
-        k = current['k']
-        T = float(pool_water(y, True, k)['T'][-1])
-        return vapor(T)[1]-p_v_a[k]
-
-
     # Stop at the rim; overflow is not modeled.
     def rim(t, y):
         return c.H_tank_m-pool_water(y, True, current['k'])['H']
@@ -547,11 +541,10 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         return pool_water(y, True, current['k'])['H']-(c.z_b_m+c.D_o_m)
 
     events = [saturation_limit, internal_limit, rim, tube_uncovering,
-              liquid_table_lower_limit, condensation_limit]
+              liquid_table_lower_limit]
     names = ['POOL_APPROACHING_SATURATED_BOILING: NOT_IMPLEMENTED',
              'INTERNAL_FLUID_APPROACHING_SATURATION', 'POOL_RIM: OVERFLOW_NOT_MODELED',
-             'TUBE_UNCOVERED', 'LIQUID_PROPERTY_TABLE_LOWER_LIMIT',
-             'SURFACE_CONDENSATION: NOT_MODELED']
+             'TUBE_UNCOVERED', 'LIQUID_PROPERTY_TABLE_LOWER_LIMIT']
 
     def state_checks(y, k):
         yield from input_checks[k]
@@ -561,6 +554,8 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         _, _, ra, _ = natural_convection_flux(y[outer_wall_indices], T[pool['tube_index']],
                                                 c.D_o_m, pools[k]['table'])
         T_s = float(T[-1])
+        yield from condensation_check(T_s, p_v_a[k])
+        yield from film_check(T_s, ambient[k].T_a_C)
         # Dimensionless numbers are independent of the Ackermann correction.
         atmosphere = atmospheric_heat_transfer(T_s, ambient[k], area, p_v_a[k], 0.0,
                                                 air_properties[k])
@@ -600,7 +595,7 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
                 message = f'{check.describe()} at t={t:.6g} s'
                 if strict_validity:
                     raise CorrelationValidityError(f'CORRELATION_VALIDITY_LIMIT: {message}')
-                validity_warnings.setdefault(check.quantity, f'{message}; extrapolating')
+                validity_warnings.setdefault(check.quantity, f'{message}; {check.action}')
 
     def observe_step(t, y):
         report_checks(t, state_checks(y, current['k']))

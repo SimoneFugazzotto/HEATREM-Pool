@@ -10,6 +10,7 @@ from functools import lru_cache
 from types import SimpleNamespace
 from typing import Optional
 import math
+import warnings
 import numpy as np
 from iapws import IAPWS97, IAPWS95
 from iapws.humidAir import Air
@@ -58,6 +59,28 @@ def saturation_state(p_Pa):
 def vapor(t_C):
     w = IAPWS97(T=float(t_C)+273.15, x=1)
     return float(w.h)*1000, float(w.P)*1e6
+
+
+AIR_T_MIN_C = -45.0  # lower bound of the WMO over-water saturation formula
+
+
+def _wmo_over_water_Pa(t_C):
+    return 611.2*math.exp(17.62*t_C/(243.12+t_C))
+
+
+@lru_cache(maxsize=10000)
+def ambient_saturation_pressure(t_C):
+    """Saturation pressure [Pa] that converts weather relative humidity into vapor pressure.
+
+    Meteorological humidity is relative to liquid water also below 0 C (WMO-No. 8,
+    Annex 4.B). Above the triple point this is IAPWS-97; below it the WMO over-water
+    formula for supercooled water is scaled to match IAPWS-97 at 0.01 C."""
+    t_C = float(t_C)
+    if t_C >= 0.01:
+        return vapor(t_C)[1]
+    if t_C < AIR_T_MIN_C:
+        raise ValueError(f'Air temperature below {AIR_T_MIN_C:g} C')
+    return vapor(0.01)[1]*_wmo_over_water_Pa(t_C)/_wmo_over_water_Pa(0.01)
 
 
 @dataclass
@@ -317,8 +340,9 @@ def evaporation(T, c, area, p_v_a, solver_trial=False):
     T = float(T)
     hv, pv = vapor(T)
     p = c.p_a_Pa
-    if pv >= p or p_v_a >= p or (not solver_trial and pv < p_v_a-1e-7):
-        raise ValueError('Invalid vapor pressure or unmodeled condensation')
+    if pv >= p or p_v_a >= p:
+        raise ValueError('Invalid vapor pressure')
+    # Net condensation (pv < p_v_a) is not modeled: every law returns zero flux.
 
     model = evaporation_model(c)
     flux = _evaporation_flux(T, c.T_a_C, p, pv, p_v_a, c.u_m_s, model)
@@ -372,10 +396,13 @@ def moist_air_properties(T_C, p, pv):
     Pure air uses the Lemmon formulation in iapws; IAPWS95 vapor is evaluated
     in the dilute limit (rho=1e-6 kg/m3). Mixture cp is per kg of moist gas.
     Film composition is prescribed; fog formation is not solved."""
-    if not 0 <= pv < p or not 273.16 <= T_C+273.15 <= 473.15:
-        raise ValueError('Moist-air properties outside domain: 0.01..200 C, 0<=pv<p')
+    if not 0 <= pv < p or not AIR_T_MIN_C <= T_C <= 200:
+        raise ValueError(f'Moist-air properties outside domain: {AIR_T_MIN_C:g}..200 C, 0<=pv<p')
     air = Air(T=T_C+273.15, P=p/1e6)
-    steam = IAPWS95(T=T_C+273.15, rho=1e-6)
+    with warnings.catch_warnings():
+        # Below 0.01 C the dilute-vapor state is an IAPWS-95 extrapolation (gas-film only).
+        warnings.filterwarnings('ignore', 'Using extrapolated values')
+        steam = IAPWS95(T=T_C+273.15, rho=1e-6)
     x = np.array([1-pv/p, pv/p])
     W_l = np.array([28.96546, 18.01528])
     mu = np.array([air.mu, steam.mu])
@@ -492,6 +519,7 @@ class ValidityCheck:
     value: float
     lower: Optional[float]
     upper: Optional[float]
+    action: str = 'extrapolating'  # what warn mode does beyond the bound
 
     @property
     def margin(self):
@@ -541,6 +569,19 @@ def correlation_checks(T_s, re, pr, ra, atmosphere, model='shah'):
     # ASHRAE Fundamentals (2025), Ch. 6, Table 3: envelope of the data.
     if model in SHAH_BASED_EVAPORATION:
         yield ValidityCheck('Shah surface water temperature [C]', T_s, *SHAH_SURFACE_T_C)
+
+
+def film_check(T_s, T_a):
+    """Below the triple point the gas-film vapor properties extrapolate IAPWS-95."""
+    yield ValidityCheck('Gas-film temperature [C]', (T_s+T_a)/2, 0.01, None,
+                        action='IAPWS-95 dilute-vapor properties extrapolated')
+
+
+def condensation_check(T_s, p_v_a):
+    """Net condensation starts when surface vapor pressure falls below the ambient one."""
+    if p_v_a > 0:
+        yield ValidityCheck('Surface condensation p_v,s/p_v,a', vapor(T_s)[1]/p_v_a, 1, None,
+                            action='condensation not modeled, zero mass and latent flux')
 
 
 def shah_input_checks(c, area):

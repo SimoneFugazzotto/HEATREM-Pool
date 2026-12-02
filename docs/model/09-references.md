@@ -38,6 +38,7 @@ Every group below identifies the source of a constitutive model, numerical algor
 - **[R25]** C. Rohwer, *Evaporation from Free Water Surfaces*, U.S. Department of Agriculture, Technical Bulletin No. 271 (1931), Eq. (6). Source of the `rohwer` option and of the wind term in `sr` and `sr-q`.
 - **[R26]** P. J. Ryan and D. R. F. Harleman, *An Analytical and Experimental Study of Transient Cooling Pond Behavior*, MIT Ralph M. Parsons Laboratory, Report No. 161 (1973). https://dspace.mit.edu/entities/publication/325aa8bf-471d-45e9-b056-c9e62588c5b3
 - **[R27]** E. E. Adams, D. J. Cosler and K. R. Helfrich, *Evaporation from heated water bodies: Predicting combined forced plus free convection*, Water Resources Research 26(3) (1990), 425–435. https://doi.org/10.1029/WR026i003p00425
+- **[R29]** World Meteorological Organization, *Guide to Instruments and Methods of Observation*, WMO-No. 8, Vol. I, Annex 4.B (formulae for saturation vapour pressure over water and over ice; relative humidity is defined with respect to water also below 0 °C).
 - **[R28]** M. M. Shah, *Further development and verification of the model for evaporation from pools*, Science and Technology for the Built Environment 29(1) (2023), 75–85. https://doi.org/10.1080/23744731.2022.2133854 . p. 75: the water temperature used in the method is the bulk water temperature.
 
 ## Numerical methods

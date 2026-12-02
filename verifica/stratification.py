@@ -235,8 +235,9 @@ class Conservation(unittest.TestCase):
         cases=[('CORRELATION_VALIDITY_LIMIT: Shah surface water temperature',
                 dict(T_p0_C=7.2,T_a_C=7.,relative_humidity=.1,
                      T_c0_C=7.2,T_r_C=-10.,correlation_validity='stop')),
-              ('SURFACE_CONDENSATION',dict(T_p0_C=20.,T_a_C=30.,relative_humidity=.5,
-                                          T_c0_C=20.,T_r_C=-100.,correlation_validity='warn'))]
+              ('CORRELATION_VALIDITY_LIMIT: Surface condensation',
+               dict(T_p0_C=20.,T_a_C=30.,relative_humidity=.5,
+                    T_c0_C=20.,T_r_C=-100.,correlation_validity='stop'))]
         for event,change in cases:
             r=simulate(8.,parameters(Q_H_kW=0.,u_m_s=3.,**change))
             self.assertTrue(r['event'].startswith(event))

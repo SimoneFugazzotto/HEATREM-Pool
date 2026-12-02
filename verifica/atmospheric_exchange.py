@@ -287,7 +287,7 @@ def transients():
                                      T_r_C=-10, correlation_validity='stop')),
         ('condensation', parameters(T_p0_C=20, T_a_C=30, relative_humidity=0.5,
                               u_m_s=3, Q_H_kW=0,
-                              T_c0_C=20, T_r_C=-100, correlation_validity='warn'))]:
+                              T_c0_C=20, T_r_C=-100, correlation_validity='stop'))]:
         r = simulate(L, c)
         check_balances(r, c)
         export(r, OUT/name/'csv')
@@ -295,7 +295,7 @@ def transients():
         if name == 'lower_limit':
             assert r['event'].startswith('CORRELATION_VALIDITY_LIMIT: Shah surface water temperature')
         elif name == 'condensation':
-            assert r['event'] == 'SURFACE_CONDENSATION: NOT_MODELED'
+            assert r['event'].startswith('CORRELATION_VALIDITY_LIMIT: Surface condensation')
         else:
             assert r['event'] == 'DURATION_COMPLETED'
         print('  PASSED:', name, r['event'], flush=True)

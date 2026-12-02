@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 
 import config
-from correlations import liquid_water
+from correlations import ambient_saturation_pressure, liquid_water
 from solver import AMBIENT_FIELDS, simulate
 from weather import CSV_COLUMNS, read_hourly_weather
 
@@ -51,11 +51,55 @@ class HourlyWeatherTests(unittest.TestCase):
         self.assertEqual(result['weather']['p_a_Pa'][-1], 101325.)
 
     def test_humidity_step_checks_condensation_at_the_boundary(self):
-        c = parameters(T_c0_C=20., Q_H_kW=0., output_interval_s=137.)
-        result = simulate(10., c, ambient_hourly={'T_a_C': (20., 35.),
-                                                  'relative_humidity': (.50, 1.)})
-        self.assertTrue(result['event'].startswith('SURFACE_CONDENSATION'))
-        self.assertEqual(result['time_s'][-1], 3600.)
+        weather = {'T_a_C': (20., 35.), 'relative_humidity': (.50, 1.)}
+        c = parameters(T_c0_C=20., Q_H_kW=0., output_interval_s=137., correlation_validity='stop')
+        stopped = simulate(10., c, ambient_hourly=weather)
+        self.assertTrue(stopped['event'].startswith(
+            'CORRELATION_VALIDITY_LIMIT: Surface condensation'))
+        self.assertEqual(stopped['time_s'][-1], 3600.)
+
+        # Warn mode continues with zero evaporation while the surface condenses.
+        c.correlation_validity = 'warn'
+        warned = simulate(10., c, ambient_hourly=weather)
+        self.assertEqual(warned['event'], 'DURATION_COMPLETED')
+        self.assertTrue(any(w.startswith('Surface condensation') and 'zero mass' in w
+                            for w in warned['warnings']))
+        after = warned['time_s'] >= 3600.
+        self.assertEqual(float(np.ptp(warned['M_ev_kg'][after])), 0.)
+        self.assertLess(float(np.max(abs(warned['R_E_J']))), 1.)
+        self.assertLess(float(np.max(abs(warned['R_M_kg']))), 1e-7)
+
+    def test_air_below_freezing_uses_over_water_saturation(self):
+        # WMO-No. 8 Annex 4.B over water: 6.112 exp(17.62 t/(243.12+t)) hPa = 455.2 Pa at -4 C.
+        self.assertAlmostEqual(ambient_saturation_pressure(-4.)/455.17, 1., delta=1e-3)
+        self.assertAlmostEqual(ambient_saturation_pressure(0.01-1e-9), ambient_saturation_pressure(0.01),
+                               delta=1e-6)
+        result = simulate(10., parameters(), ambient_hourly={'T_a_C': (-4.4, -2.), 'T_r_C': (-10.,)*2,
+                                                             'relative_humidity': (.9,)*2})
+        self.assertEqual(result['event'], 'DURATION_COMPLETED')
+        self.assertTrue(any(w.startswith('Shah air temperature') for w in result['warnings']))
+        self.assertGreater(float(result['M_ev_kg'][-1]), 0.)
+        self.assertLess(float(np.max(abs(result['R_E_J']))), 1.)
+        self.assertLess(float(np.max(abs(result['R_M_kg']))), 1e-7)
+
+    def test_subzero_gas_film_follows_the_validity_policy(self):
+        # Film (5-8)/2 = -1.5 C; Rohwer avoids the Shah envelope so only the film check fails.
+        cold = dict(duration_h=.1, T_p0_C=5., T_c0_C=5., Q_H_kW=0., T_a_C=-8., T_r_C=-15.,
+                    relative_humidity=.8, evaporation_model='rohwer')
+        with self.assertRaisesRegex(ValueError, 'Gas-film temperature'):
+            simulate(10., parameters(correlation_validity='stop', **cold))
+        result = simulate(10., parameters(**cold))
+        self.assertEqual(result['event'], 'DURATION_COMPLETED')
+        self.assertTrue(any(w.startswith('Gas-film temperature') and 'IAPWS-95' in w
+                            for w in result['warnings']))
+
+    def test_condensing_initial_state_follows_the_validity_policy(self):
+        weather = {'T_a_C': (35.,)*2, 'relative_humidity': (.9,)*2}
+        with self.assertRaisesRegex(ValueError, 'Surface condensation'):
+            simulate(10., parameters(correlation_validity='stop'), ambient_hourly=weather)
+        result = simulate(10., parameters(), ambient_hourly=weather)
+        self.assertEqual(result['event'], 'DURATION_COMPLETED')
+        self.assertTrue(any(w.startswith('Surface condensation') for w in result['warnings']))
 
     def test_csv_loads_consecutive_hours_across_the_repeated_civil_hour(self):
         stamps = ('2026-10-25T02:00:00+02:00', '2026-10-25T02:00:00+01:00',

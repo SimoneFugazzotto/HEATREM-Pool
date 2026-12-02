@@ -175,7 +175,7 @@ Set `correlation_validity` in [`config.py`](../../config.py). With `'stop'` (def
 | Bergles–Rohsenow ONB, Rohsenow, Liu/PRHR and Zuber | ONB and PRHR are transferred to the HEATREM geometry. Rohsenow assumes a surface–fluid pair and nucleate pool boiling. The available sources give no verified numerical envelope for the implemented combination on this coil. Zuber CHF remains a diagnostic. | [Bergles and Rohsenow (1964)](https://doi.org/10.1115/1.3688697), [R6]–[R8], [R20] |
 | Gas properties, mixed convection, Ackermann, radiation and pool layers | Physical property domains and parameter checks still apply. The mixed-convection rule, film approximation, emissivity, layer mixing and geometry are model assumptions with no additional empirical range checks. | [R1], [R2], [R9], [R11]–[R17], [R21], [R22] |
 
-The liquid-property, saturation, overflow, coil-submergence and condensation boundaries apply in both modes. So do errors such as an unavailable ONB bracket or a film state inside the water-density anomaly. Extrapolation can continue only while the implemented equations and properties remain defined.
+Net surface condensation ($p_{v,s}/p_{v,a}<1$) follows the same policy: `stop` halts the run, `warn` records it and continues with zero evaporation mass and latent flux, since condensation is not modeled. A gas-film temperature $(T_s+T_a)/2<0.01$ °C, where the IAPWS-95 vapor properties are extrapolated, follows the same policy. The liquid-property, saturation, overflow and coil-submergence boundaries apply in both modes. So do errors such as an unavailable ONB bracket or a film state inside the water-density anomaly. Extrapolation can continue only while the implemented equations and properties remain defined.
 
 ## 8.6 Scientific versioning
 
