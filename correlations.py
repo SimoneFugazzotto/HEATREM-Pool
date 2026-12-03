@@ -345,23 +345,69 @@ def evaporation(T, c, area, p_v_a, solver_trial=False):
     # Net condensation (pv < p_v_a) is not modeled: every law returns zero flux.
 
     model = evaporation_model(c)
-    flux = _evaporation_flux(T, c.T_a_C, p, pv, p_v_a, c.u_m_s, model)
+    flux = _evaporation_flux(T, c.T_a_C, p, pv, p_v_a, c.u_m_s, model, area)
     me = area*flux/3600.0
     return me, me*hv, hv
 
 
-def _evaporation_flux(T, T_a, p, pv, p_v_a, u, model):
+# Ryan, Harleman and Stolzenbach (1974) Eq. 16; Adams, Cosler and Helfrich (1990)
+# Eq. 4, 7-10, 24 and 29. Constants as in Data/HEATREM_Evaporazione_Campagne.xlsx.
+_WIND_EXPONENT, _WIND_H_GIVEN, _WIND_H_RH = 1/7, 0.3, 2.0  # Shah (2023) Eq. 8: u_m_s is at 0.3 m
+_RH_LAMBDA, _RH_B0 = 2.7, 3.2                # W/(m2 mbar K^1/3), W s/(m3 mbar)
+_ADAMS_A, _ADAMS_B, _ADAMS_AREA_EXP = 2.7, 5.1, -0.05  # Eq. 29; Harbeck area term, area in ha
+_VIRTUAL_K = 0.378                           # T_v = T/(1-0.378 e/p)
+_ADAMS_SKIN = ((37.5, 0.8), (67.0, 1.8))     # p. 427-428: (T_s degC, skin cooling K)
+_ADAMS_C, _AIR_PR, _AIR_P_PROPERTIES, _R_DRY_AIR = 265.9, 0.71, 101325.0, 287.042
+_SUTHERLAND = (1.716e-5, 273.15, 110.4)      # air viscosity: mu_0 [Pa s], T_0 [K], S [K]
+
+
+def _latent_heat_adams(T_C):
+    """Adams (1990) Eq. 4, (597.2-0.571 T) kcal/kg, in J/kg."""
+    return (597.2-0.571*T_C)*4186.8
+
+
+def _adams_free_coefficient(T_w, T_a, p_v_a, p):
+    """Adams (1990) Eq. 7-10: free-convection coefficient C~ [W/(m2 mbar K^1/3)]."""
+    (T1, dT1), (T2, dT2) = _ADAMS_SKIN
+    T_s = T_w-max(0.0, dT1+(T_w-T1)*(dT2-dT1)/(T2-T1))
+    p_s, p_w = vapor(T_s)[1], vapor(T_w)[1]
+    T_av = (T_a+273.15)/(1-_VIRTUAL_K*p_v_a/p)
+    T_f = (T_s+T_a)/2+273.15
+    mu0, T0, S = _SUTHERLAND
+    nu = mu0*(T_f/T0)**1.5*(T0+S)/(T_f+S)/(_AIR_P_PROPERTIES/(_R_DRY_AIR*T_f))
+    C = _ADAMS_C*(597.2-0.571*T_s)/(T_s+273.15)*(nu/(_AIR_PR**2*T_av))**(1/3)
+    G = (p_s-p_v_a)/(p_w-p_v_a) if p_w > p_v_a else 1.0
+    J = 1-((T_s+273.15)/(T_a+273.15)-1)/(p_s/p_v_a-1) if p_v_a > 0 else 1.0
+    return C*G*J
+
+
+@lru_cache(maxsize=1)
+def _adams_reference_coefficient():
+    """C~ at T_w = T_a = 25 degC, RH 50 %, 101325 Pa (Adams Fig. 2, case 1), rounded as in the workbook."""
+    return round(_adams_free_coefficient(25.0, 25.0, 0.5*vapor(25.0)[1], 101325.0), 4)
+
+
+def _free_convection_factor(T_w, T_a, p_v_a, p):
+    """f_T: Adams (1990) p. 428 reduction of the 2.7 free term above about 25 degC, in [0, 1]."""
+    if T_w <= T_a:
+        return 1.0
+    return min(1.0, max(0.0, _adams_free_coefficient(T_w, T_a, p_v_a, p)/_adams_reference_coefficient()))
+
+
+def _evaporation_flux(T, T_a, p, pv, p_v_a, u, model, area):
     """Evaluate the selected law in kg/(m2 h) at the supplied vapor pressures."""
     delta_p = max(pv-p_v_a, 0.0)
     if model in ('ryan-harleman', 'adams'):
-        # Heat flux in W/m2 with pressure difference in mbar.
-        virtual_s = (T+273.15)/(1-0.378*pv/p)
-        virtual_a = (T_a+273.15)/(1-0.378*p_v_a/p)
-        natural = 2.7*max(virtual_s-virtual_a, 0.0)**(1/3)
-        forced = 3.1*u
-        coefficient = natural+forced if model == 'ryan-harleman' else math.hypot(natural, forced)
-        # Use the benchmark's latent-heat relation to recover mass flux.
-        return coefficient*(delta_p/100)*3600/(2.501e6-2361.0*T)
+        # Heat flux in W/m2 with pressure difference in mbar; wind brought to 2 m.
+        virtual_s = (T+273.15)/(1-_VIRTUAL_K*pv/p)
+        virtual_a = (T_a+273.15)/(1-_VIRTUAL_K*p_v_a/p)
+        u2 = u*(_WIND_H_RH/_WIND_H_GIVEN)**_WIND_EXPONENT
+        free = _free_convection_factor(T, T_a, p_v_a, p)*max(virtual_s-virtual_a, 0.0)**(1/3)
+        if model == 'ryan-harleman':
+            coefficient = _RH_LAMBDA*free+_RH_B0*u2
+        else:
+            coefficient = math.hypot(_ADAMS_A*free, _ADAMS_B*(area/1e4)**_ADAMS_AREA_EXP*u2)
+        return coefficient*(delta_p/100)*3600/_latent_heat_adams(T)
 
     rohwer = (1.37511e-4+8.24938e-5*u)*delta_p
     if model == 'rohwer':

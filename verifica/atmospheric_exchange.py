@@ -90,7 +90,6 @@ class Correlations(unittest.TestCase):
         self.assertEqual(evaluate('sr-q', 0), evaluate('shah', 0))
         self.assertNotEqual(evaluate('sr-q', 0), evaluate('sr', 0))
         self.assertEqual(evaluate('sr-q', 1e-6), evaluate('sr', 1e-6))
-        self.assertGreater(evaluate('ryan-harleman', 1)[0], evaluate('adams', 1)[0])
         legacy = parameters(u_m_s=1)
         del legacy.evaporation_model
         self.assertEqual(evaporation(20, legacy, 8, self.pa), evaluate('shah', 1))
@@ -98,6 +97,17 @@ class Correlations(unittest.TestCase):
             mass, power, enthalpy = evaluate(model, 1)
             self.assertGreater(mass, 0)
             self.assertEqual(power, mass*enthalpy)
+
+    def test_ryan_harleman_adams_match_workbook(self):
+        # Data/HEATREM_Evaporazione_Campagne.xlsx, sheet "Regime HEATREM": 2 x 4 m, T_w 60 C,
+        # T_a 20 C, RH 50 %, 101325 Pa; E in kg/(m2 h) for wind at 0.3 m of 0, 1 and 3 m/s.
+        expected = {0: (2.68802, 2.68802), 1: (3.89143, 3.83806), 3: (6.29827, 8.64712)}
+        pa = 0.5*vapor(20)[1]
+        for wind, values in expected.items():
+            for model, e in zip(('ryan-harleman', 'adams'), values):
+                c = parameters(evaporation_model=model, u_m_s=wind, T_a_C=20)
+                flux = evaporation(60, c, 8, pa)[0]/8*3600
+                self.assertAlmostEqual(flux, e, delta=2e-5*e, msg=f'{model}, u = {wind} m/s')
             c = parameters(evaporation_model=model)
             self.assertEqual(evaporation(20, c, 8, vapor(20)[1])[:2], (0, 0))
 

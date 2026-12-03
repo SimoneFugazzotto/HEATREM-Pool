@@ -54,17 +54,26 @@ The selector supplies the surface mass flux $e$ in kg/(m² h). Here $\Delta p=\m
 | `rohwer` | $e_R=(1.37511\times10^{-4}+8.24938\times10^{-5}u)\Delta p$. | [R25], Eq. (6), converted to SI |
 | `sr` | Larger of Shah natural (6.3) and Rohwer. | HEATREM combination |
 | `sr-q` | Shah at exactly $u=0$; SR at $u>0$. | HEATREM combination |
-| `ryan-harleman` | Sum of the natural and forced coefficients below. | [R26], [R27] |
-| `adams` | Same coefficients combined in quadrature (simplified form). | [R27] |
+| `ryan-harleman` | Sum of the free and wind coefficients below. | [R26], [R27] |
+| `adams` | Free and wind coefficients combined in quadrature. | [R27] |
 
-Ryan–Harleman and Adams use the coefficients
-$2.7[\max(T_{v,s}-T_{v,a},0)]^{1/3}$ and $3.1u$, with
-$T_v=T/(1-0.378p_v/p_a)$ and $T$ in kelvin. Multiply the combined coefficient
-by $\Delta p/100$ to obtain the latent heat flux in W/m². Recover $e$ by
-multiplying by 3600 and dividing by the approximation
-$h_{fg}=2.501\times10^6-2361T_s$ in J/kg, with $T_s$ in °C. The `adams` option
-is a simplified quadrature of these two coefficients; the complete
-formulation of Adams, Cosler and Helfrich [R27] is not implemented.
+Both laws give the latent heat flux in W/m² as a coefficient times
+$\Delta p/100$ (mbar):
+
+- Ryan–Harleman: $2.7f_T[\max(T_{v,s}-T_{v,a},0)]^{1/3}+3.2u_2$.
+- Adams: $\sqrt{(2.7f_T[\max(T_{v,s}-T_{v,a},0)]^{1/3})^2+(5.1A^{-0.05}u_2)^2}$, with the area $A$ in ha (Harbeck term, [R27] Eq. 24 and 29).
+
+Here $T_v=T/(1-0.378p_v/p_a)$, with $T$ in kelvin. $u_2$ is the wind at 2 m,
+obtained from `u_m_s` (wind at 0.3 m) with Shah's 1/7 power profile ([R28], Eq. 8).
+$f_T$ is the reduction of the free term at high temperature in [R27]
+(Eq. 7–10 and p. 428). It is the ratio of Adams' $\tilde C$ at the surface
+temperature to its value at 25 °C, clipped to 0–1, and equals 1 when the water
+is not warmer than the air. $\tilde C$ uses Adams' skin cooling (0.8 K at
+37.5 °C, 1.8 K at 67 °C, linear) and Sutherland air viscosity. Recover $e$ by
+multiplying by 3600 and dividing by $h_{fg}=(597.2-0.571T_s)\cdot4186.8$ J/kg
+([R27] Eq. 4, $T_s$ in °C). The constants match the evaporation-campaign
+workbook (`Data/HEATREM_Evaporazione_Campagne.xlsx`), and
+`verifica/atmospheric_exchange.py` checks the two codes against each other.
 
 SR and SR-q are HEATREM combinations, not published correlations. SR replaces
 Shah's wind term with Rohwer's linear wind law. Rohwer's zero-wind intercept
