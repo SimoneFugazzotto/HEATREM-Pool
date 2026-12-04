@@ -13,6 +13,7 @@ Work still to do on the model. Close an item only when the action and its verifi
 | OQ-12 | The effective solar absorptance of the actual pool is still uncertain. | Characterize the floor and shading, estimate absorptance from a water energy balance, and rerun the reference cases. | High |
 | OQ-13 | 15 and 7.5 s time-step runs only as reduced data. | Rerun and export them. | Low |
 | OQ-14 | Sensitivity to the vertical profile of solar heat deposition. | Compare the nine-band reference of [Paulson and Simpson](https://doi.org/10.1029/JC086iC11p11044) using [Yang et al., Table 1](https://publications.imp.fu-berlin.de/1930/1/lno10378.pdf) with the volumetric model at equal absorbed power. | Low |
+| OQ-15 | Hourly weather is held constant within each hour (`solver.py`, row `int(t/3600)`), so evaporation, convection and solar terms jump at every hour boundary. In the TMY year run the evaporation rate reaches about 175 kg/h at a boundary and falls to about 90 kg/h within the hour. The effect on daily totals is not quantified. | Interpolate the hourly forcing linearly in time, compare one day (13 July) for curves and daily totals, and rerun the year if the totals change. | Medium |
 
 ## Order of work
 
