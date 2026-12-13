@@ -38,6 +38,9 @@ H0_m = 0.30
 T_p0_C = 20.0
 z_b_m = 0.05
 pool_model = 'stratified'  # 'stratified' or 'uniform' (0D reference)
+# 'falling': evaporation lowers the level. 'constant': the evaporated mass is replaced
+# at the top-layer enthalpy (the pool loses only the latent part); used for CFD comparisons.
+level_model = 'falling'
 N_b = 4   # four volumes in the 5 cm clearance below the tubes
 N_u = 1   # plus one full-diameter tube-band layer: six volumes in total
 dt_strat_max_s = 30.0   # implicit balances, explicit ONB selector; check half the step

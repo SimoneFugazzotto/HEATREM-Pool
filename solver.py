@@ -193,6 +193,12 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
     n_forcing = hours if (hourly is not None or ambient_hourly or rain is not None) else 1
     rain_by_interval = np.full(n_forcing, rain_constant) if rain is None else rain
     rain_active = bool(np.any(rain_by_interval > 0.))
+    # 'constant': the evaporated mass is replaced at the top-layer enthalpy, so the pool
+    # loses only the latent part m_ev*(h_v - h_top) and its mass stays fixed.
+    level_model = getattr(c, 'level_model', 'falling')
+    if level_model not in ('falling', 'constant'):
+        raise ValueError("Level: choose 'falling' or 'constant'")
+    constant_level = level_model == 'constant'
     ambient = [AmbientConfig(c, **{name: float(values[k]) for name, values in ambient_hourly.items()})
                for k in range(n_forcing)]
     if ambient_hourly:
@@ -242,7 +248,9 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
     solar_energy_index = radiation_energy_index+1
     rain_mass_index = solar_energy_index+solar_active
     rain_energy_index = rain_mass_index+1
-    cumulative_indices = slice(evaporated_mass_index, rain_mass_index+2*rain_active)
+    makeup_mass_index = rain_mass_index+2*rain_active
+    makeup_energy_index = makeup_mass_index+1
+    cumulative_indices = slice(evaporated_mass_index, makeup_mass_index+2*constant_level)
 
     # Select fluid cells located in the coil.
     coil_cells = slice(N_m, N_m+N_s)
@@ -464,6 +472,14 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         if rain_active:
             pool_power[-1] += rain_power_by_interval[k]
             cumulative.extend((rain_mass_by_interval[k], rain_power_by_interval[k]))
+        m_dot_makeup = 0.
+        if constant_level:
+            # Makeup keeps the mass fixed: evaporation minus rain, entering (or, if negative,
+            # overflowing) with the top-layer enthalpy.
+            m_dot_makeup = m_dot_ev-rain_mass_by_interval[k]
+            makeup_power = m_dot_makeup*float(np.atleast_1d(y[pool_enthalpy_indices])[-1])
+            pool_power[-1] += makeup_power
+            cumulative.extend((m_dot_makeup, makeup_power))
 
         # The inner wall accumulates received power minus radial conduction.
         inner_wall_power = (
@@ -478,6 +494,7 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
                     walls=np.concatenate((inner_wall_power, outer_wall_power)),
                     m_dot_ev=m_dot_ev,
                     m_dot_rain=rain_mass_by_interval[k],
+                    m_dot_makeup=m_dot_makeup,
                     cumulative=np.array(cumulative))
 
     def step_sources(previous, k=0):
@@ -503,7 +520,7 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
     def balances(t, y):
         """Original uniform-pool model integrated with LSODA."""
         q = sources(y)
-        dm = q['m_dot_rain']-q['m_dot_ev']
+        dm = q['m_dot_rain']+q['m_dot_makeup']-q['m_dot_ev']
         dh = (q['pool'][0]-dm*y[pool_enthalpy_indices][0])/y[pool_mass_index]
         return np.concatenate((
             q['circuit']/masses, [dh, dm], q['cumulative'],
@@ -669,6 +686,9 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
     M_rain_kg = y[rain_mass_index] if rain_active else np.zeros_like(times)
     E_rain_J = y[rain_energy_index] if rain_active else np.zeros_like(times)
     R_E -= E_rain_J
+    M_makeup_kg = y[makeup_mass_index] if constant_level else np.zeros_like(times)
+    E_makeup_J = y[makeup_energy_index] if constant_level else np.zeros_like(times)
+    R_E -= E_makeup_J
     E_solar_J = np.zeros_like(times)
     solar_layers_W = np.zeros_like(T_layers)
     solar_floor_W = np.zeros_like(times)
@@ -725,7 +745,7 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         M_layers_kg=layer_masses, h_layers_Jkg=y[pool_enthalpy_indices],
         z_faces_m=np.array([g['z_faces'] for g in geometries]).T,
         tube_layer_index=pool['tube_index'], E_p_J=E_pool,
-        R_M_kg=Mp+y[evaporated_mass_index]-M_p0-M_rain_kg,
+        R_M_kg=Mp+y[evaporated_mass_index]-M_p0-M_rain_kg-M_makeup_kg,
         Phi_mix_W=(np.array([d['mixing'] for d in solution.diagnostics]).T
                           if pool['model'] == 'stratified' else np.zeros((0, len(times)))),
         Phi_cond_W=(np.array([d['conduction'] for d in solution.diagnostics]).T
@@ -739,6 +759,9 @@ def simulate(L, c=config, *, solar_hourly_W_m2=None, ambient_hourly=None, rain_h
         M_rain_kg=M_rain_kg,
         Q_rain_W=rain_power_by_interval[intervals],
         E_rain_J=E_rain_J,
+        level_model=level_model,
+        M_makeup_kg=M_makeup_kg,
+        E_makeup_J=E_makeup_J,
         evaporation_model=evap_model,
         E_v_J=y[vapor_energy_index],
         E_conv_J=y[convection_energy_index],

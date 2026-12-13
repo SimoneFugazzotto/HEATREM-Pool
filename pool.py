@@ -156,7 +156,7 @@ def implicit_step(previous, dt, sources, p, indices, circuit_masses, wall_capaci
             return np.concatenate((
                 (circuit_masses*(y[:nc]-previous[:nc])-dt*q['circuit'])/(circuit_masses*cp_ref),
                 group_error/(group_masses*cp_ref),
-                [(y[im]-previous[im]+dt*(q['m_dot_ev']-q.get('m_dot_rain', 0.)))/mass_ref],
+                [(y[im]-previous[im]+dt*(q['m_dot_ev']-q.get('m_dot_rain', 0.)-q.get('m_dot_makeup', 0.)))/mass_ref],
                 (wall_capacities*(y[iw]-previous[iw])-dt*q['walls'])/wall_capacities,
             ))
 
