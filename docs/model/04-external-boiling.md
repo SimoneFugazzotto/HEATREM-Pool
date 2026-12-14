@@ -64,7 +64,7 @@ $C_{sf}$ is an empirical **surface–fluid interaction coefficient** and $n_R$ i
 
 ## 4.5 Combined subcooled heat flux
 
-**Why not use Rohsenow alone?** Equation (4.5) describes *saturated nucleate pool boiling*. Here the wall may exceed local saturation while the surrounding pool water remains **subcooled** ($T_b<T_{\rm sat}$). Convection still transfers heat to the bulk, while bubbles near the wall may nucleate and condense without escaping the pool. The code therefore uses the empirical combination reported for a submerged PRHR exchanger by Liu et al. [R6], rather than applying (4.5) as the entire wall flux:
+**Why not use Rohsenow alone?** Equation (4.5) describes *saturated nucleate pool boiling*. Here the wall may exceed local saturation while the surrounding pool water remains **subcooled** ($T_b<T_{\rm sat}$). Convection still transfers heat to the bulk, while bubbles near the wall may nucleate and condense without escaping the pool. The code therefore uses the empirical combination reported for a submerged PRHR exchanger by Liu et al. [R6], rather than applying (4.5) as the entire wall flux. In this project it is called the **Liu quadrature (PRHR)**; in the code and older notes it also appears as "PRHR quadrature", "PRHR combination" or "PRHR/Rohsenow subcooled boiling". "PRHR" only names where the formula was applied (the Passive Residual Heat Removal exchanger of AP600/AP1000-type plants, immersed in the IRWST): it is not a standard correlation name.
 
 **Equation (4.6)**
 
@@ -80,14 +80,14 @@ Below onset of nucleate boiling ($T_{w,o}<T_{\rm ONB}$), only natural convection
 q''_o=q''_{\rm NC}.
 ```
 
-At and above onset ($T_{w,o}\geq T_{\rm ONB}$), the PRHR combination applies:
+At and above onset ($T_{w,o}\geq T_{\rm ONB}$), the Liu quadrature (PRHR) applies:
 
 ```math
 q''_o=\sqrt{(q''_{\rm NC})^2+
 (q''_{\rm NB}-q''_{{\rm sat},NC})^2}.
 ```
 
-The subtraction $q''_{{\rm sat},NC}$ in (4.7) is **part of the published empirical PRHR formula**: it adjusts the nucleate term before the two contributions are combined in quadrature. It is **not** an independently computed saturated-convection solution, because (4.6) retains the same $h_o$ evaluated using the actual subcooled film temperature. This is a phenomenological closure, not a mechanistic partition that has been verified specifically for HEATREM. The diagnostic additional heat flux is
+The subtraction $q''_{{\rm sat},NC}$ in (4.7) is **part of the published empirical Liu quadrature (PRHR)**: it adjusts the nucleate term before the two contributions are combined in quadrature. It is **not** an independently computed saturated-convection solution, because (4.6) retains the same $h_o$ evaluated using the actual subcooled film temperature. This is a phenomenological closure, not a mechanistic partition that has been verified specifically for HEATREM. The diagnostic additional heat flux is
 
 **Equation (4.8)**
 
