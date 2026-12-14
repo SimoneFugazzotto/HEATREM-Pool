@@ -95,6 +95,9 @@ The subtraction $q''_{{\rm sat},NC}$ in (4.7) is **part of the published empiric
 q''_{\rm extra}=\max(q''_o-q''_{\rm NC},0).
 ```
 
+> **Physical reading of Eq. (4.7) — interpretation by S. Fugazzotto (2026-12-14), not stated in Liu et al. [R6]; re-check the physical meaning against the original sources before using it in any publication.**
+> The two convective terms differ only in the reference temperature: $q''_{\rm NC}=h_o(T_{w,o}-T_b)$ is convection to the real, subcooled bulk; $q''_{{\rm sat},NC}=h_o(T_{w,o}-T_{\rm sat})$ is the convection the same wall would have towards a *saturated* pool. Rohsenow (4.5) was fitted on saturated pool boiling, so it implicitly contains that saturated convective part. Read this way, $q''_{\rm NB}-q''_{{\rm sat},NC}$ is the "net" nucleate contribution (Rohsenow minus its saturated convection), while subcooling enters through $q''_{\rm NC}$, evaluated with the true wall-to-bulk difference. In other words, the formula replaces the saturated convective share contained in Rohsenow with the subcooled one. Check: for a saturated pool ($T_b=T_{\rm sat}$) $q''_{\rm NC}=q''_{{\rm sat},NC}$ and (4.7) reduces to the classical partial-boiling interpolation of the Bergles–Rohsenow type; in subcooled conditions $q''_{\rm NC}>q''_{{\rm sat},NC}$. The quadrature, instead of a plain sum, gives a smooth transition between convection and developed boiling.
+
 The additional flux is **not** converted into a vapor mass-flow source. Switching at ONB is **abrupt**. Equations (4.3) and (4.5) do not impose the equality $q''_{\rm NB}=q''_{{\rm sat},NC}$ at the switching temperature; therefore (4.7) can have a finite jump. As a consequence, repeated switching near ONB is numerically possible, as reported in the original code investigation [S3]. The time-integration treatment of this switch is explained separately in [Section 7](07-numerical-methods.md).
 
 ## 4.6 Critical heat flux diagnostic
